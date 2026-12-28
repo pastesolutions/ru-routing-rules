@@ -1,3 +1,4 @@
+import {torrentRules} from './torrent.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -11,12 +12,14 @@ const definitions=names.map(n=>({
   tag:'rr-'+n,type:'remote',format:'source',url:root+source(n),update_interval:'1d'
 }));
 function remoteRules(legacy){
-  return names.map((n,i)=>{
+  const rules=names.map((n,i)=>{
     const target=targets[i];
     const action=legacy?{outbound:target==='direct'?'bypass':target}
       :target==='block'?{action:'reject'}:{action:'route',outbound:target};
     return {rule_set:['rr-'+n],...action};
   });
+  rules.splice(3,0,...torrentRules(legacy?'nekoray':'android'));
+  return rules;
 }
 function extensions(write){
   const yaml=fs.readFileSync('clients/mihomo/http.yaml','utf8').replace(/\r/g,'');
@@ -33,11 +36,11 @@ function extensions(write){
     providers[name.slice(0,-1)]=data;
   }
   const groups=[...merge.matchAll(/^  - name: "?([^"\n]+)"?$/gm)].map(([,name])=>({
-    name,type:'select',proxies:['PROXY','PRIVATE'].includes(name)?['REJECT']:['REJECT','PASS']
+    name,type:'select',proxies:name==='Torrent'?['DIRECT','PROXY','REJECT']:['PROXY','PRIVATE'].includes(name)?['REJECT']:['REJECT','PASS']
   }));
   const rules=body.split('\nrules:\n')[1].trim().split(/\n/).map(x=>x.trim().slice(2));
   assert.equal(Object.keys(providers).length,12);
-  assert.equal(groups.length,9);
+  assert.equal(groups.length,10);
   assert.equal(rules.at(-1),'MATCH,DIRECT');
   const payload=JSON.stringify({'rule-providers':providers,'proxy-groups':groups,rules},null,2);
   write('mihomo/script.js',`// Clash Verge Rev: apply to one subscription. No network calls.
@@ -76,6 +79,8 @@ export function generateAddons(write){
     return {type:'custom',name:'RU '+n,rule_set:[root+file],
       ...(target==='block'?{action:'reject'}:{action:'route',outbound:target})};
   });
+  execFileSync(sg,['rule-set','compile','clients/sets/torrent.json','-o','clients/throne/rr-torrent.srs'],{windowsHide:true});
+  rules.splice(3,0,{type:'custom',name:'Torrent',rule_set:[root+'throne/rr-torrent.srs'],action:'route',outbound:'direct'});
   write('throne/remote-profile.json',{kind:'throne-route-profile',v:1,name:'RU selective',default_outbound:'direct',rules});
   write('throne/import.txt','throne://remoteroute/'+Buffer.from(root+'throne/remote-profile.json').toString('base64'));
 }

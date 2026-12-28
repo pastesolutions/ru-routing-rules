@@ -61,7 +61,7 @@ function checkAddons(mihomo){
   const source={proxies:[node],dns:{enable:false},tun:{enable:false},rules:['MATCH,REJECT']};
   const cfg=apply(structuredClone(source));
   for(const key of ['proxies','dns','tun'])assert.deepEqual(cfg[key],source[key]);
-  assert.equal(cfg['proxy-groups'].length,9);
+  assert.equal(cfg['proxy-groups'].length,10);
   assert.equal(cfg.rules.filter(s=>s.includes('RULE-SET,reject-')).length,7);
   assert.equal(Object.keys(cfg['rule-providers']).length,12);
   assert.equal(cfg.rules.at(-1),'MATCH,DIRECT');
@@ -79,6 +79,18 @@ function checkAddons(mihomo){
   assert.deepEqual(neko['+rule_set'],android.rule_set);
   assert.equal(neko.final,'bypass');
   assert.equal(android.final,'direct');
+  assert.deepEqual([...cfg['proxy-groups'].find(g=>g.name==='Torrent').proxies],['DIRECT','PROXY','REJECT']);
+  assert(cfg.rules.indexOf('PROCESS-NAME,qbittorrent.exe,Torrent')>cfg.rules.indexOf('RULE-SET,sensitive,REJECT'));
+  for(const [rules,index,target] of [[android.rules,6,'direct'],[neko['+rules'],3,'bypass']]){
+    const [bt,apps]=rules.splice(index,2);
+    assert.deepEqual(bt.protocol,['bittorrent']);
+    assert.equal(bt.outbound,target);
+    assert.equal(apps.outbound,target);
+    assert((apps.package_name??apps.process_name).includes(target==='direct'?'org.proninyaroslav.libretorrent':'qbittorrent.exe'));
+  }
+  const [torrent]=throne.rules.splice(3,1);
+  assert.equal(torrent.outbound,'direct');
+  assert.deepEqual(torrent.rule_set,[baseURL+'clients/throne/rr-torrent.srs']);
   const actions=['block','block','proxy','direct','direct','proxy','proxy'];
   for(const [i,target] of actions.entries()){
     const def=android.rule_set[i], tr=throne.rules[i], a=android.rules[i+3], n=neko['+rules'][i];

@@ -1,3 +1,4 @@
+import {processes,packages} from './torrent.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 export const repository=process.env.GITHUB_REPOSITORY || 'pastesolutions/ru-routing-rules';
@@ -31,6 +32,9 @@ export function render(base,labels,groups,providers,whitelist){
   });
   const result=base.replace(/\r\n?/g,'\n')
     .replace('proxy-groups:','profile:\n  store-selected: true\nproxy-groups:\n'+groups)
+    .replace('  - name: PROXY','  - name: Torrent\n    type: select\n    proxies: [DIRECT, PROXY, REJECT]\n  - name: PROXY')
+    .replace('  - RULE-SET,local-direct,DIRECT',
+      [...processes,...packages].map(p=>'  - PROCESS-NAME,'+p+',Torrent').join('\n')+'\n  - RULE-SET,local-direct,DIRECT')
     .replace('rule-providers:','rule-providers:\n'+providers)
     .replace('\nrules:\n','\nrules:\n'+lines.join('\n')+'\n');
   assert.equal((result.match(/RULE-SET,reject-/g)||[]).length,7);

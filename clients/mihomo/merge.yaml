@@ -23,6 +23,9 @@ proxy-groups:
   - name: "Азартные игры"
     type: select
     proxies: [REJECT, PASS]
+  - name: Torrent
+    type: select
+    proxies: [DIRECT, PROXY, REJECT]
   - name: PROXY
     type: select
     include-all: true
@@ -131,6 +134,59 @@ rules:
   - AND,((RULE-SET,sensitive),(RULE-SET,ru-networks)),REJECT
   - RULE-SET,sensitive,PRIVATE
   - RULE-SET,sensitive,REJECT
+  - PROCESS-NAME,qbittorrent,Torrent
+  - PROCESS-NAME,qbittorrent.exe,Torrent
+  - PROCESS-NAME,qbittorrent-nox,Torrent
+  - PROCESS-NAME,qbittorrent-nox.exe,Torrent
+  - PROCESS-NAME,qBittorrent,Torrent
+  - PROCESS-NAME,qBittorrent.exe,Torrent
+  - PROCESS-NAME,uTorrent,Torrent
+  - PROCESS-NAME,uTorrent.exe,Torrent
+  - PROCESS-NAME,BitTorrent,Torrent
+  - PROCESS-NAME,BitTorrent.exe,Torrent
+  - PROCESS-NAME,BitComet,Torrent
+  - PROCESS-NAME,BitComet.exe,Torrent
+  - PROCESS-NAME,BitComet_x64,Torrent
+  - PROCESS-NAME,BitComet_x64.exe,Torrent
+  - PROCESS-NAME,Transmission,Torrent
+  - PROCESS-NAME,Transmission.exe,Torrent
+  - PROCESS-NAME,transmission-qt,Torrent
+  - PROCESS-NAME,transmission-qt.exe,Torrent
+  - PROCESS-NAME,transmission-gtk,Torrent
+  - PROCESS-NAME,transmission-gtk.exe,Torrent
+  - PROCESS-NAME,transmission-daemon,Torrent
+  - PROCESS-NAME,transmission-daemon.exe,Torrent
+  - PROCESS-NAME,deluge,Torrent
+  - PROCESS-NAME,deluge.exe,Torrent
+  - PROCESS-NAME,deluged,Torrent
+  - PROCESS-NAME,deluged.exe,Torrent
+  - PROCESS-NAME,deluge-gtk,Torrent
+  - PROCESS-NAME,deluge-gtk.exe,Torrent
+  - PROCESS-NAME,WebTorrent,Torrent
+  - PROCESS-NAME,WebTorrent.exe,Torrent
+  - PROCESS-NAME,rtorrent,Torrent
+  - PROCESS-NAME,rtorrent.exe,Torrent
+  - PROCESS-NAME,ktorrent,Torrent
+  - PROCESS-NAME,ktorrent.exe,Torrent
+  - PROCESS-NAME,Tixati,Torrent
+  - PROCESS-NAME,Tixati.exe,Torrent
+  - PROCESS-NAME,tixati,Torrent
+  - PROCESS-NAME,tixati.exe,Torrent
+  - PROCESS-NAME,BiglyBT,Torrent
+  - PROCESS-NAME,BiglyBT.exe,Torrent
+  - PROCESS-NAME,FrostWire,Torrent
+  - PROCESS-NAME,FrostWire.exe,Torrent
+  - PROCESS-NAME,PicoTorrent,Torrent
+  - PROCESS-NAME,PicoTorrent.exe,Torrent
+  - PROCESS-NAME,Tribler,Torrent
+  - PROCESS-NAME,Tribler.exe,Torrent
+  - PROCESS-NAME,org.proninyaroslav.libretorrent,Torrent
+  - PROCESS-NAME,com.delphicoder.flud,Torrent
+  - PROCESS-NAME,com.delphicoder.flud.paid,Torrent
+  - PROCESS-NAME,com.utorrent.client,Torrent
+  - PROCESS-NAME,com.utorrent.client.pro,Torrent
+  - PROCESS-NAME,com.bittorrent.client,Torrent
+  - PROCESS-NAME,com.bittorrent.client.pro,Torrent
   - RULE-SET,local-direct,DIRECT
   - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
   - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve

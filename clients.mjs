@@ -1,3 +1,4 @@
+import {processes,torrentRules,shadowAgents} from './torrent.mjs';
 import {baseURL,exceptPattern} from './profiles.mjs';
 import {manual} from './reject.mjs';
 import fs from 'node:fs';
@@ -51,9 +52,12 @@ const karing=[
 const profile=karing.map(([name,outbound,file])=>({
   name,outbound,switch:true,rule_set:[baseURL+'clients/'+file+'.json']
 }));
+write('sets/torrent.json',{version:1,rules:[{process_name:processes}]});
+profile.splice(3,0,{name:'Torrent',outbound:'direct',switch:true,protocol:['bittorrent']});
 write('karing/diversion_rules_custom.json',{rules:profile});
 const order=[['reject','block'],['ai','block','udp'],['ai','proxy'],['direct','direct'],['networks','direct'],['proxy','proxy'],['telegram','proxy']];
-const rules=({legacy=false}={})=>{
+const rules=(platform='android')=>{
+const legacy=platform==='nekoray';
 const result=order.map(([k,target,network])=>({
   [field(k)]:groups[k],...extra(k),
   ...(network?{network}:{}),
@@ -62,22 +66,24 @@ const result=order.map(([k,target,network])=>({
 result.splice(2,0,{type:'logical',mode:'and',rules:[
   {domain_suffix:ai}, {ip_cidr:networks}
 ],...(legacy?{outbound:'block'}:{action:'reject'})});
+result.splice(4,0,...torrentRules(platform));
 return result;
 };
 write('nekobox-android/custom.json',{route:{
   rules:[{port:53,action:'hijack-dns'},{protocol:'dns',action:'hijack-dns'},{action:'sniff'},...rules()],final:'direct'
 }});
-write('nekoray/custom-routes.json',{rules:rules({legacy:true})});
-write('throne/profile.json',{kind:'throne-route-profile',v:1,name:'RU selective',default_outbound:'direct',raw:true,route:{rules:rules(),final:'direct'}});
+write('nekoray/custom-routes.json',{rules:rules('nekoray')});
+write('throne/profile.json',{kind:'throne-route-profile',v:1,name:'RU selective',default_outbound:'direct',raw:true,route:{rules:[{action:'sniff'},...rules('throne')],final:'direct'}});
 const xray=order.map(([k,outboundTag,network])=>({
   enabled:true,remarks:'RU '+k+' '+outboundTag,outboundTag,...(network?{network}:{}),
   ...(field(k)==='ip_cidr'?{ip:groups[k]}:{domain:groups[k].map(host=>'domain:'+host)})
 }));
 if(patterns.length)xray[0].domain.push(...patterns.map(s=>'regexp:'+s));
 xray.splice(2,0,{enabled:true,remarks:'AI restricted networks',outboundTag:'block',domain:ai.map(n=>'domain:'+n),ip:networks});
+xray.splice(4,0,{enabled:true,remarks:'Torrent',protocol:['bittorrent'],outboundTag:'direct'});
 xray.push({enabled:true,remarks:'Default direct',network:'tcp,udp',outboundTag:'direct'});
 write('v2rayN/routing.json',xray);
-const shadow=['[General]','bypass-system = true','skip-proxy = localhost, 127.0.0.1','[Rule]'];
+const shadow=['[General]','bypass-system = true','skip-proxy = localhost, 127.0.0.1','[Proxy Group]','Torrent = select,DIRECT,PROXY,REJECT','[Rule]'];
 for(const parent of conditional){
   const not=exceptions.get(parent).map(n=>'(NOT,((DOMAIN-SUFFIX,'+n+')))').join(',');
   shadow.push('AND,((DOMAIN-SUFFIX,'+parent+'),'+not+'),REJECT');
@@ -90,6 +96,11 @@ for(const [k,target,network] of order){
   }
   if(k==='ai')for(const host of ai){
     const row='AND,((DOMAIN-SUFFIX,'+host+'),(GEOIP,RU)),REJECT';
+    shadow.push(row);
+    small.push(row);
+  }
+  if(k==='direct')for(const agent of shadowAgents){
+    const row='USER-AGENT,'+agent+'*,Torrent';
     shadow.push(row);
     small.push(row);
   }
@@ -108,6 +119,7 @@ shadow.push('FINAL,DIRECT');
 write('shadowrocket/selective.conf',shadow.join('\n'));
 const json=f=>JSON.parse(fs.readFileSync('clients/'+f,'utf8'));
 const imported=json('karing/diversion_rules_custom.json').rules;
+assert.deepEqual(imported.splice(3,1)[0],{name:'Torrent',outbound:'direct',switch:true,protocol:['bittorrent']});
 assert.deepEqual(imported.map(r=>r.outbound),['block','block','currentSelected','direct','direct','currentSelected','currentSelected']);
 for(const [i,r] of imported.entries()){
   assert(r.switch && r.rule_set.length===1);
@@ -120,14 +132,19 @@ generateAddons(write);
 const compact=json('nekobox-android/remote.json');
 assert(JSON.stringify(compact).length<5000);
 assert.equal(compact.route.rule_set.length,7);
-assert(shadow[4].endsWith(",REJECT"));
+assert(shadow[6].endsWith(",REJECT"));
 const checkOnly = new Set(groups.reject);
 const gambling = read('reject-gambling.list');
 const independent = gambling.find(n=>!n.split('.').some((_,i)=>checkOnly.has(n.split('.').slice(i).join('.'))));
 assert(independent && !shadow.includes('DOMAIN-SUFFIX,'+independent+',REJECT'));
 assert.equal(shadow.filter(line=>line.endsWith(',REJECT')&&line.startsWith('DOMAIN-SUFFIX,')).length,groups.reject.length);
-const sets=[json('nekobox-android/custom.json').route.rules.slice(3),json('nekoray/custom-routes.json').rules,json('throne/profile.json').route.rules,json('v2rayN/routing.json').slice(0,-1)];
-for(const list of sets){
+const sets=[json('nekobox-android/custom.json').route.rules.slice(3),json('nekoray/custom-routes.json').rules,json('throne/profile.json').route.rules.slice(1),json('v2rayN/routing.json').slice(0,-1)];
+for(const [i,list] of sets.entries()){
+  const [bt,app]=list.splice(4,i===3?1:2);
+  assert.deepEqual(bt.protocol,['bittorrent']);
+  assert.equal(bt.outboundTag??bt.outbound,i===1?'bypass':'direct');
+  if(i!==3)assert.deepEqual(app,torrentRules(['android','nekoray','throne'][i])[1]);
+
   const [guard]=list.splice(2,1);
   assert.equal(guard.outboundTag??guard.outbound??guard.action,guard.action?'reject':'block');
   assert.deepEqual(guard.ip??guard.rules[1].ip_cidr,networks);
