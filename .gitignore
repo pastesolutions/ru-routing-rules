@@ -1,0 +1,13 @@
+*
+!/.gitignore
+!/README.md
+!/approved.json
+!/build.mjs
+!/telegram-approved.txt
+!/local-test.yaml
+!/rules/
+!/rules/proxy.list
+!/rules/telegram-ip.list
+!/.github/
+!/.github/workflows/
+!/.github/workflows/check.yml

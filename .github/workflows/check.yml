@@ -1,0 +1,16 @@
+name: Check upstream rules
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '21 4 * * *'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node build.mjs
+      - run: git diff --exit-code -- rules

@@ -1,0 +1,40 @@
+# Локальная проверка. В рабочем профиле сохранить свою группу PROXY.
+mode: rule
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+
+rule-providers:
+  selected:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/proxy.list
+  ru-networks:
+    type: file
+    behavior: ipcidr
+    format: text
+    path: ./rules/ru-local.txt
+  telegram-ip:
+    type: file
+    behavior: ipcidr
+    format: text
+    path: ./rules/telegram-ip.list
+
+rules:
+  - DOMAIN-SUFFIX,ru,DIRECT
+  - DOMAIN-SUFFIX,su,DIRECT
+  - DOMAIN-SUFFIX,xn--p1ai,DIRECT
+  - DOMAIN-SUFFIX,vk.com,DIRECT
+  - DOMAIN-SUFFIX,yandex.com,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - RULE-SET,ru-networks,DIRECT,no-resolve
+  - RULE-SET,selected,PROXY
+  - RULE-SET,telegram-ip,PROXY,no-resolve
+  - MATCH,DIRECT
