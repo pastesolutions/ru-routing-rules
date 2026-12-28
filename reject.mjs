@@ -32,9 +32,9 @@ export async function buildReject(root,psl){
   const white=new Set(manual('whitelist.txt'));
   const whiteParents=parents(white);
   const defs={
-    manual:[],threats:['tif.medium'],windows:['native.winoffice','win-spy'],
+    manual:[],threats:['tif.mini'],windows:['native.winoffice','win-spy'],
     android:['native.huawei','native.samsung','native.xiaomi','native.oppo-realme','native.vivo'],
-    apple:['native.apple'],ads:['multi'],gambling:['gambling']
+    apple:['native.apple'],ads:['multi'],gambling:['gambling.mini']
   };
   const sets={},common=new Set();
   for(const [key,feeds] of Object.entries(defs)){
