@@ -31,6 +31,27 @@ const write=(file,data)=>{
 for(const [key,values] of Object.entries(groups)){
   write('sets/'+key+'.json',{version:1,rules:[{[field(key)]:values,...extra(key)}]});
 }
+// Karing loads headless rules through remote Rule Set URLs.
+write('karing/guard.json',{version:1,rules:[
+  {type:'logical',mode:'and',rules:[
+    {domain_suffix:ai},
+    {type:'logical',mode:'or',rules:[{network:'udp'},{ip_cidr:networks}]}
+  ]}
+]});
+// Karing custom diversion import, based on assets/datas/preset/ru.json.
+const karing=[
+  ['Блокировки','block','sets/reject'],
+  ['Claude и OpenAI — UDP и российские сети','block','karing/guard'],
+  ['Claude и OpenAI','currentSelected','sets/ai'],
+  ['Российские домены','direct','sets/direct'],
+  ['Российские и локальные сети','direct','sets/networks'],
+  ['Выборочный прокси','currentSelected','sets/proxy'],
+  ['Telegram IP','currentSelected','sets/telegram']
+];
+const profile=karing.map(([name,outbound,file])=>({
+  name,outbound,switch:true,rule_set:[baseURL+'clients/'+file+'.json']
+}));
+write('karing/diversion_rules_custom.json',{rules:profile});
 const order=[['reject','block'],['ai','block','udp'],['ai','proxy'],['direct','direct'],['networks','direct'],['proxy','proxy'],['telegram','proxy']];
 const rules=({legacy=false,remote=false}={})=>{
 const result=order.map(([k,target,network])=>({
@@ -93,6 +114,14 @@ write('shadowrocket/remote.conf',small.join('\n'));
 shadow.push('FINAL,DIRECT');
 write('shadowrocket/selective.conf',shadow.join('\n'));
 const json=f=>JSON.parse(fs.readFileSync('clients/'+f,'utf8'));
+const imported=json('karing/diversion_rules_custom.json').rules;
+assert.deepEqual(imported.map(r=>r.outbound),['block','block','currentSelected','direct','direct','currentSelected','currentSelected']);
+for(const [i,r] of imported.entries()){
+  assert(r.switch && r.rule_set.length===1);
+  assert.equal(r.rule_set[0],baseURL+'clients/'+karing[i][2]+'.json');
+  assert(json(karing[i][2]+'.json').rules.length>0);
+}
+assert.deepEqual(json('karing/guard.json').rules[0].rules,[{domain_suffix:ai},{type:'logical',mode:'or',rules:[{network:'udp'},{ip_cidr:networks}]}]);
 const compact=android('https://example.org/clients');
 assert(JSON.stringify(compact).length<5000);
 for(const r of compact.route.rule_set)assert(json('sets/'+r.tag+'.json').rules[0][field(r.tag)].length===groups[r.tag].length);
@@ -120,4 +149,4 @@ for(const host of ['claudeusercontent.com','claudemcpcontent.com','anthropic.com
   assert(ai.includes(host)&&shadow.includes('DOMAIN-SUFFIX,'+host+',PROXY'));
 }
 assert(shadow.includes('DOMAIN-SUFFIX,ru,DIRECT')&&shadow.at(-1)==='FINAL,DIRECT');
-console.log('5 client exports verified; compact Android JSON:',JSON.stringify(compact).length,'chars');
+console.log('6 client exports verified; compact Android JSON:',JSON.stringify(compact).length,'chars');

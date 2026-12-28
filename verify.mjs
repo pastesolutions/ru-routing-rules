@@ -1,4 +1,4 @@
-import {execFileSync} from 'node:child_process';
+import {execFileSync,spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -26,6 +26,15 @@ try{
   if(process.platform==='win32'){
     const bin='C:/Program Files/v2rayN-windows-64/bin/';
     const sg=bin+'sing_box/sing-box.exe';
+    for(const name of ['karing/guard','sets/ai','sets/direct','sets/networks','sets/proxy','sets/telegram','sets/reject']){
+      run(sg,['rule-set','compile','clients/'+name+'.json','-o',path.join(dir,'check.srs')]);
+    }
+    for(const [name,host] of Object.entries({ai:'bridge.claudeusercontent.com',direct:'gosuslugi.ru',telegram:'149.154.160.1',proxy:'youtube.com',networks:'127.0.0.1'})){
+      const message=spawnSync(sg,['rule-set','match','clients/sets/'+name+'.json',host],{encoding:'utf8',windowsHide:true});
+      assert.equal(message.status,0);
+      assert.match(message.stdout+message.stderr,/^match rules/m);
+    }
+    console.log('Karing: 7 sing-box rule sets compiled, sample matches OK');
     const routes=[json('nekobox-android/custom.json').route,json('throne/profile.json').route];
     if(fs.existsSync('clients/nekobox-android/remote.json'))routes.push(json('nekobox-android/remote.json').route);
     for(const route of routes){

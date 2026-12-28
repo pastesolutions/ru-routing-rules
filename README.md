@@ -7,11 +7,18 @@
 | Клиент | Профиль | Как подключить |
 | --- | --- | --- |
 | Clash Verge Rev | [http.yaml](https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/clients/mihomo/http.yaml) | Скопируйте раздел `proxies` из своего конфига в локальную копию файла. Включите режим `Rule`. |
+| Karing | [diversion_rules_custom.json](https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/clients/karing/diversion_rules_custom.json) | Скачайте файл и [импортируйте группы](#karing). |
 | NekoBox для Android | [remote.json](https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/clients/nekobox-android/remote.json) | Вставьте содержимое файла в `Custom config JSON` своего профиля. Нужен sing-box 1.11 или новее. |
 | Shadowrocket | [remote.conf](https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/clients/shadowrocket/remote.conf) | Импортируйте конфигурацию, выберите сервер и режим `Config`. |
 | NekoRay 4 | [custom-routes.json](https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/clients/nekoray/custom-routes.json) | Вставьте JSON в `Custom Routes`. Для выхода по умолчанию выберите `Bypass`. |
 | Throne | [profile.json](https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/clients/throne/profile.json) | В разделе «Маршрутизация» импортируйте JSON из буфера обмена и выберите новый профиль. |
 | v2rayN | [routing.json](https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/clients/v2rayN/routing.json) | Импортируйте правила в отдельный набор Xray. Выберите `IPOnDemand` и выход по умолчанию `direct`. |
+
+## Karing
+
+Сначала экспортируйте свои пользовательские группы, так как импорт может их заменить. В «Правилах маршрутизации» откройте редактор пользовательских групп (карандаш), выберите «Импорт» и укажите скачанный JSON. Оставьте включёнными все семь групп.
+
+Для **Final** выберите **Напрямую**. На главном экране выберите прокси-сервер. Проверьте загрузку удалённых списков в разделе проверки правил. Если список не загрузился, часть соединений может пойти напрямую.
 
 ## Clash Verge Rev
 
