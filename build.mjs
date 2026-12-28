@@ -115,3 +115,4 @@ assert.equal(hits.length,0);
 fs.writeFileSync('rules/ru-local.txt',[...ru].join('\n')+'\n');
 for(const [name,lines] of Object.entries(output))fs.writeFileSync('rules/'+name,lines.join('\n')+'\n');
 console.log(domains.size,'filtered domains;',tg.size,'Telegram networks; tests OK');
+await import('./clients.mjs');

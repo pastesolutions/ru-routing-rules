@@ -14,3 +14,8 @@
 !/rules/direct.list
 !/rules/private-services.list
 !/rules/ru-local.txt
+!/clients.mjs
+!/clients/
+!/clients/**/
+!/clients/**/*.json
+!/clients/shadowrocket/selective.conf
