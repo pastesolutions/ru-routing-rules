@@ -53,27 +53,20 @@ const profile=karing.map(([name,outbound,file])=>({
 }));
 write('karing/diversion_rules_custom.json',{rules:profile});
 const order=[['reject','block'],['ai','block','udp'],['ai','proxy'],['direct','direct'],['networks','direct'],['proxy','proxy'],['telegram','proxy']];
-const rules=({legacy=false,remote=false}={})=>{
+const rules=({legacy=false}={})=>{
 const result=order.map(([k,target,network])=>({
-  ...(remote&&['reject','proxy','networks'].includes(k)?{rule_set:[k]}:{[field(k)]:groups[k],...extra(k)}),
+  [field(k)]:groups[k],...extra(k),
   ...(network?{network}:{}),
   ...(legacy?{outbound:target==='direct'?'bypass':target}:target==='block'?{action:'reject'}:{action:'route',outbound:target})
 }));
 result.splice(2,0,{type:'logical',mode:'and',rules:[
-  {domain_suffix:ai}, remote?{rule_set:['networks']}:{ip_cidr:networks}
+  {domain_suffix:ai}, {ip_cidr:networks}
 ],...(legacy?{outbound:'block'}:{action:'reject'})});
 return result;
 };
-const android=(base='')=>({route:{
-  ...(base?{rule_set:['reject','networks','proxy'].map(tag=>({type:'remote',tag,format:'source',url:base+'/sets/'+tag+'.json',update_interval:'1d'}))}:{}),
-  rules:[{port:53,action:'hijack-dns'},{protocol:'dns',action:'hijack-dns'},{action:'sniff'},...rules({remote:!!base})],final:'direct'
+write('nekobox-android/custom.json',{route:{
+  rules:[{port:53,action:'hijack-dns'},{protocol:'dns',action:'hijack-dns'},{action:'sniff'},...rules()],final:'direct'
 }});
-write('nekobox-android/custom.json',android());
-const repo=process.env.GITHUB_REPOSITORY;
-if(repo){
-  assert(/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repo));
-  write('nekobox-android/remote.json',android('https://raw.githubusercontent.com/'+repo+'/main/clients'));
-}
 write('nekoray/custom-routes.json',{rules:rules({legacy:true})});
 write('throne/profile.json',{kind:'throne-route-profile',v:1,name:'RU selective',default_outbound:'direct',raw:true,route:{rules:rules(),final:'direct'}});
 const xray=order.map(([k,outboundTag,network])=>({
@@ -122,9 +115,11 @@ for(const [i,r] of imported.entries()){
   assert(json(karing[i][2]+'.json').rules.length>0);
 }
 assert.deepEqual(json('karing/guard.json').rules[0].rules,[{domain_suffix:ai},{type:'logical',mode:'or',rules:[{network:'udp'},{ip_cidr:networks}]}]);
-const compact=android('https://example.org/clients');
+const {generateAddons}=await import('./addons.mjs');
+generateAddons(write);
+const compact=json('nekobox-android/remote.json');
 assert(JSON.stringify(compact).length<5000);
-for(const r of compact.route.rule_set)assert(json('sets/'+r.tag+'.json').rules[0][field(r.tag)].length===groups[r.tag].length);
+assert.equal(compact.route.rule_set.length,7);
 assert(shadow[4].endsWith(",REJECT"));
 const checkOnly = new Set(groups.reject);
 const gambling = read('reject-gambling.list');
@@ -149,4 +144,4 @@ for(const host of ['claudeusercontent.com','claudemcpcontent.com','anthropic.com
   assert(ai.includes(host)&&shadow.includes('DOMAIN-SUFFIX,'+host+',PROXY'));
 }
 assert(shadow.includes('DOMAIN-SUFFIX,ru,DIRECT')&&shadow.at(-1)==='FINAL,DIRECT');
-console.log('6 client exports verified; compact Android JSON:',JSON.stringify(compact).length,'chars');
+console.log('Client exports verified; compact Android JSON:',JSON.stringify(compact).length,'chars');

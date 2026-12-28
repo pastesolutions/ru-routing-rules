@@ -1,3 +1,5 @@
+import vm from 'node:vm';
+import {baseURL} from './profiles.mjs';
 import {execFileSync,spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,16 +18,17 @@ const temp=(name,value)=>{
 const run=(bin,args)=>{try{execFileSync(bin,args,{windowsHide:true,timeout:60000})}catch(e){console.error(String(e.stdout).slice(-600),String(e.stderr).slice(-600));throw Error(bin+' failed')}};
 try{
   const mihomo=process.env.MIHOMO || 'C:/Program Files/Clash Verge/verge-mihomo.exe';
-  for(const name of ['local-test.yaml','clients/mihomo/http.yaml']){
+  for(const name of ['local-test.yaml','clients/mihomo/http.yaml','clients/mihomo/merge.yaml']){
     const yaml=fs.readFileSync(name,'utf8');
     assert.equal(yaml.match(/RULE-SET,reject-/g)?.length,7);
     assert.equal(yaml.match(/proxies: \[REJECT, PASS\]/g)?.length,7);
     run(mihomo,['-t','-d',process.cwd(),'-f',path.resolve(name)]);
     console.log('Mihomo OK',name);
   }
-  if(process.platform==='win32'){
+  checkAddons(mihomo);
+  {
     const bin='C:/Program Files/v2rayN-windows-64/bin/';
-    const sg=bin+'sing_box/sing-box.exe';
+    const sg=process.env.SING_BOX || bin+'sing_box/sing-box.exe';
     for(const name of ['karing/guard','sets/ai','sets/direct','sets/networks','sets/proxy','sets/telegram','sets/reject']){
       run(sg,['rule-set','compile','clients/'+name+'.json','-o',path.join(dir,'check.srs')]);
     }
@@ -41,9 +44,52 @@ try{
       run(sg,['check','-c',temp('sing.json',{outbounds:['direct','proxy'].map(tag=>({type:'direct',tag})),route})]);
       console.log('sing-box route OK');
     }
+  }
+  if(process.platform==='win32'){
+    const bin='C:/Program Files/v2rayN-windows-64/bin/';
     const rules=json('v2rayN/routing.json').map(({remarks,enabled,...r})=>({type:'field',...r}));
     const config={outbounds:['direct','proxy','block'].map(tag=>({protocol:tag==='block'?'blackhole':'freedom',tag})),routing:{rules}};
     run(bin+'xray/xray.exe',['run','-test','-config',temp('xray.json',config)]);
     console.log('Xray route OK');
   }
 }finally{fs.rmSync(dir,{recursive:true,force:true})}
+
+function checkAddons(mihomo){
+  const script=fs.readFileSync('clients/mihomo/script.js','utf8');
+  const apply=vm.runInNewContext(script+'\nmain');
+  const node={name:'Local example',type:'socks5',server:'127.0.0.1',port:9};
+  const source={proxies:[node],dns:{enable:false},tun:{enable:false},rules:['MATCH,REJECT']};
+  const cfg=apply(structuredClone(source));
+  for(const key of ['proxies','dns','tun'])assert.deepEqual(cfg[key],source[key]);
+  assert.equal(cfg['proxy-groups'].length,9);
+  assert.equal(cfg.rules.filter(s=>s.includes('RULE-SET,reject-')).length,7);
+  assert.equal(Object.keys(cfg['rule-providers']).length,12);
+  assert.equal(cfg.rules.at(-1),'MATCH,DIRECT');
+  for(const group of cfg['proxy-groups'].slice(-2))assert.deepEqual([...group.proxies],['REJECT',node.name]);
+  assert.equal(JSON.stringify(apply(cfg)),JSON.stringify(cfg));
+  const provider=apply({'proxy-providers':{subscription:{}}});
+  for(const group of provider['proxy-groups'].slice(-2))assert.deepEqual([...group.use],['subscription']);
+  run(mihomo,['-t','-d',process.cwd(),'-f',temp('extended.yaml',cfg)]);
+  const throne=json('throne/remote-profile.json');
+  assert(!throne.raw && throne.default_outbound==='direct');
+  const link=fs.readFileSync('clients/throne/import.txt','utf8').trim();
+  assert.equal(Buffer.from(link.split('remoteroute/')[1],'base64').toString(),baseURL+'clients/throne/remote-profile.json');
+  const neko=json('nekoray/remote.json').route;
+  const android=json('nekobox-android/remote.json').route;
+  assert.deepEqual(neko['+rule_set'],android.rule_set);
+  assert.equal(neko.final,'bypass');
+  assert.equal(android.final,'direct');
+  const actions=['block','block','proxy','direct','direct','proxy','proxy'];
+  for(const [i,target] of actions.entries()){
+    const def=android.rule_set[i], tr=throne.rules[i], a=android.rules[i+3], n=neko['+rules'][i];
+    assert.deepEqual(tr.rule_set,[baseURL+'clients/throne/'+def.tag+'.srs']);
+    assert.equal(tr.outbound??(tr.action==='reject'?'block':''),target);
+    assert.equal(a.outbound??(a.action==='reject'?'block':''),target);
+    assert.equal(n.outbound,target==='direct'?'bypass':target);
+    assert.deepEqual(n.rule_set,[def.tag]);
+    assert.deepEqual(a.rule_set,[def.tag]);
+    assert(def.url.startsWith(baseURL)&&fs.existsSync(def.url.slice(baseURL.length)));
+    assert(fs.statSync(tr.rule_set[0].slice(baseURL.length)).size>0);
+  }
+  console.log('Extensions, subscription nodes, remote routes and URLs OK');
+}

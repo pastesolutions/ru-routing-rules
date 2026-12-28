@@ -32,3 +32,7 @@
 !/clients/mihomo/*.yaml
 !/clients/shadowrocket/*.list
 !/clients/shadowrocket/*.conf
+!/addons.mjs
+!/clients/mihomo/script.js
+!/clients/throne/import.txt
+!/clients/throne/*.srs

@@ -14,6 +14,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Install sing-box for SRS generation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 1.13.16
+        run: |
+          set -euo pipefail
+          name="sing-box-$VERSION-linux-amd64"
+          file="$name.tar.gz"
+          release="$(gh api "repos/SagerNet/sing-box/releases/tags/v$VERSION")"
+          digest="$(jq -er --arg file "$file" '.assets[] | select(.name==$file) | .digest' <<<"$release")"
+          curl -fsSL --retry 3 "https://github.com/SagerNet/sing-box/releases/download/v$VERSION/$file" -o "$RUNNER_TEMP/sg.tar.gz"
+          echo "${digest#sha256:}  $RUNNER_TEMP/sg.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/sg.tar.gz" -C "$RUNNER_TEMP" "$name/sing-box"
+          echo "SING_BOX=$RUNNER_TEMP/$name/sing-box" >> "$GITHUB_ENV"
       - run: node build.mjs
       - name: Validate profiles with Mihomo
         env:

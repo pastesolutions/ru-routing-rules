@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-export const repository=process.env.GITHUB_REPOSITORY || 'OWNER/REPOSITORY';
+export const repository=process.env.GITHUB_REPOSITORY || 'pastesolutions/ru-routing-rules';
 assert(/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repository));
 export const baseURL='https://raw.githubusercontent.com/'+repository+'/main/';
 

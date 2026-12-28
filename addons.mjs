@@ -1,0 +1,81 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {baseURL} from './profiles.mjs';
+
+const root=baseURL+'clients/';
+const names=['reject','guard','ai','direct','networks','proxy','telegram'];
+const targets=['block','block','proxy','direct','direct','proxy','proxy'];
+const source=n=>(n==='guard'?'karing/':'sets/')+n+'.json';
+const definitions=names.map(n=>({
+  tag:'rr-'+n,type:'remote',format:'source',url:root+source(n),update_interval:'1d'
+}));
+function remoteRules(legacy){
+  return names.map((n,i)=>{
+    const target=targets[i];
+    const action=legacy?{outbound:target==='direct'?'bypass':target}
+      :target==='block'?{action:'reject'}:{action:'route',outbound:target};
+    return {rule_set:['rr-'+n],...action};
+  });
+}
+function extensions(write){
+  const yaml=fs.readFileSync('clients/mihomo/http.yaml','utf8').replace(/\r/g,'');
+  const body=yaml.slice(yaml.indexOf('profile:\n'));
+  const merge='mode: rule\n'+body.replace(/^  - .*IN-NAME,private-browser.*\n/gm,'')
+    .replaceAll('include-all-proxies: true','include-all: true');
+  write('mihomo/merge.yaml',merge.trimEnd());
+  const providers={};
+  for(const entry of merge.split('\nrule-providers:\n')[1].split('\nrules:\n')[0].split(/^  (?=[\w-]+:)/m).filter(Boolean)){
+    const [name,...lines]=entry.trimEnd().split('\n');
+    const data=Object.fromEntries(lines.map(line=>line.trim().split(/: (.*)/).slice(0,2)));
+    data.interval=Number(data.interval);
+    assert(data.url.startsWith(baseURL+'rules/')&&data.interval===86400);
+    providers[name.slice(0,-1)]=data;
+  }
+  const groups=[...merge.matchAll(/^  - name: "?([^"\n]+)"?$/gm)].map(([,name])=>({
+    name,type:'select',proxies:['PROXY','PRIVATE'].includes(name)?['REJECT']:['REJECT','PASS']
+  }));
+  const rules=body.split('\nrules:\n')[1].trim().split(/\n/).map(x=>x.trim().slice(2));
+  assert.equal(Object.keys(providers).length,12);
+  assert.equal(groups.length,9);
+  assert.equal(rules.at(-1),'MATCH,DIRECT');
+  const payload=JSON.stringify({'rule-providers':providers,'proxy-groups':groups,rules},null,2);
+  write('mihomo/script.js',`// Clash Verge Rev: apply to one subscription. No network calls.
+function main(config) {
+  const part = ${payload};
+  const providers = Object.keys(config['proxy-providers'] || {});
+  const nodes = (config.proxies || []).filter(p =>
+    p && p.name && !['direct','reject','pass'].includes(String(p.type).toLowerCase())
+  ).map(p => p.name);
+  for (const group of part['proxy-groups']) {
+    if (group.name !== 'PROXY' && group.name !== 'PRIVATE') continue;
+    group.proxies = ['REJECT'].concat(nodes);
+    if (providers.length) group.use = providers;
+  }
+  const listeners = (config.listeners || []).filter(l => l.name !== 'private-browser');
+  if (listeners.some(l => Number(l.port) === 17891)) throw Error('Port 17891 is already in use');
+  config.listeners = listeners.concat([{name:'private-browser',type:'http',listen:'127.0.0.1',port:17891}]);
+  config.mode = 'rule';
+  config.profile = Object.assign({}, config.profile || {}, {'store-selected':true});
+  config['proxy-groups'] = part['proxy-groups'];
+  config['rule-providers'] = Object.assign({}, config['rule-providers'] || {}, part['rule-providers']);
+  config.rules = part.rules;
+  return config;
+}`);
+}
+export function generateAddons(write){
+  extensions(write);
+  const dns=[{port:53,action:'hijack-dns'},{protocol:'dns',action:'hijack-dns'},{action:'sniff'}];
+  write('nekobox-android/remote.json',{route:{rules:[...dns,...remoteRules(false)],rule_set:definitions,final:'direct'}});
+  write('nekoray/remote.json',{route:{'+rules':remoteRules(true),'+rule_set':definitions,final:'bypass'}});
+  const sg=process.env.SING_BOX || (process.platform==='win32'?'C:/Program Files/v2rayN-windows-64/bin/sing_box/sing-box.exe':'sing-box');
+  const rules=names.map((n,i)=>{
+    const file='throne/rr-'+n+'.srs';
+    execFileSync(sg,['rule-set','compile','clients/'+source(n),'-o','clients/'+file],{windowsHide:true});
+    const target=targets[i];
+    return {type:'custom',name:'RU '+n,rule_set:[root+file],
+      ...(target==='block'?{action:'reject'}:{action:'route',outbound:target})};
+  });
+  write('throne/remote-profile.json',{kind:'throne-route-profile',v:1,name:'RU selective',default_outbound:'direct',rules});
+  write('throne/import.txt','throne://remoteroute/'+Buffer.from(root+'throne/remote-profile.json').toString('base64'));
+}
