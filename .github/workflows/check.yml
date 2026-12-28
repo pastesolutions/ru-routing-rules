@@ -1,16 +1,25 @@
-name: Check upstream rules
+name: Refresh filtered rules
 on:
   workflow_dispatch:
   schedule:
     - cron: '21 4 * * *'
-  push:
-    branches: [main]
 permissions:
-  contents: read
+  contents: write
+concurrency: refresh-rules
 jobs:
-  verify:
+  update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - run: node build.mjs
-      - run: git diff --exit-code -- rules
+      - name: Publish validated lists
+        run: |
+          git add rules/
+          git diff --cached --quiet && exit 0
+          git config user.name github-actions[bot]
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh filtered routing lists"
+          git push
