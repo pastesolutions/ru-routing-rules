@@ -1,0 +1,157 @@
+# Merge with local proxies before use.
+mode: rule
+listeners:
+  - name: private-browser
+    type: http
+    listen: 127.0.0.1
+    port: 17891
+profile:
+  store-selected: true
+proxy-groups:
+  - name: "Свои блокировки"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Угрозы и фишинг"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Телеметрия Windows"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Телеметрия Android"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Телеметрия Apple"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Реклама и трекеры"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Азартные игры"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: PROXY
+    type: select
+    include-all-proxies: true
+    proxies: [REJECT]
+
+  - name: PRIVATE
+    type: select
+    include-all-proxies: true
+    proxies: [REJECT]
+
+rule-providers:
+  reject-manual:
+    type: http
+    behavior: domain
+    format: text
+    path: ./rules/reject-manual.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-manual.list
+  reject-threats:
+    type: http
+    behavior: domain
+    format: text
+    path: ./rules/reject-threats.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-threats.list
+  reject-windows:
+    type: http
+    behavior: domain
+    format: text
+    path: ./rules/reject-windows.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-windows.list
+  reject-android:
+    type: http
+    behavior: domain
+    format: text
+    path: ./rules/reject-android.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-android.list
+  reject-apple:
+    type: http
+    behavior: domain
+    format: text
+    path: ./rules/reject-apple.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-apple.list
+  reject-ads:
+    type: http
+    behavior: domain
+    format: text
+    path: ./rules/reject-ads.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-ads.list
+  reject-gambling:
+    type: http
+    behavior: domain
+    format: text
+    path: ./rules/reject-gambling.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-gambling.list
+  local-direct:
+    type: http
+    behavior: domain
+    format: text
+    path: ./rules/direct.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/direct.list
+  sensitive:
+    type: http
+    behavior: domain
+    format: text
+    path: ./rules/private-services.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/private-services.list
+  selected:
+    type: http
+    behavior: domain
+    format: text
+    path: ./rules/proxy.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/proxy.list
+  ru-networks:
+    type: http
+    behavior: ipcidr
+    format: text
+    path: ./rules/ru-local.txt
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/ru-local.txt
+  telegram-ip:
+    type: http
+    behavior: ipcidr
+    format: text
+    path: ./rules/telegram-ip.list
+    interval: 86400
+    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/telegram-ip.list
+
+rules:
+  - RULE-SET,reject-manual,Свои блокировки
+  - RULE-SET,reject-threats,Угрозы и фишинг
+  - RULE-SET,reject-windows,Телеметрия Windows
+  - RULE-SET,reject-android,Телеметрия Android
+  - RULE-SET,reject-apple,Телеметрия Apple
+  - RULE-SET,reject-ads,Реклама и трекеры
+  - RULE-SET,reject-gambling,Азартные игры
+  - AND,((IN-NAME,private-browser),(RULE-SET,local-direct)),REJECT
+  - AND,((IN-NAME,private-browser),(RULE-SET,ru-networks)),REJECT
+  - IN-NAME,private-browser,PRIVATE
+  - IN-NAME,private-browser,REJECT
+  - AND,((RULE-SET,sensitive),(NETWORK,UDP)),REJECT
+  - AND,((RULE-SET,sensitive),(RULE-SET,ru-networks)),REJECT
+  - RULE-SET,sensitive,PRIVATE
+  - RULE-SET,sensitive,REJECT
+  - RULE-SET,local-direct,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - RULE-SET,ru-networks,DIRECT,no-resolve
+  - AND,((RULE-SET,selected),(RULE-SET,ru-networks)),DIRECT
+  - RULE-SET,selected,PROXY
+  - RULE-SET,selected,REJECT
+  - RULE-SET,telegram-ip,PROXY,no-resolve
+  - RULE-SET,telegram-ip,REJECT,no-resolve
+  - MATCH,DIRECT

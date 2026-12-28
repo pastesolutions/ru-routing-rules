@@ -1,3 +1,5 @@
+import {baseURL,exceptPattern} from './profiles.mjs';
+import {manual} from './reject.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const read = file => fs.readFileSync('rules/'+file,'utf8').trim().split(/\s+/).map(x=>x.replace(/^\+\./,''));
@@ -6,6 +8,20 @@ const ru=read('ru-local.txt'), telegram=read('telegram-ip.list');
 const lan=['10.0.0.0/8','127.0.0.0/8','172.16.0.0/12','192.168.0.0/16','169.254.0.0/16','::1/128','fc00::/7','fe80::/10'];
 const networks=[...lan,...ru];
 const groups={reject:read("reject.list"),ai,direct,proxy,networks,telegram};
+const white=manual('whitelist.txt');
+const exceptions=new Map();
+for(const name of white){
+  const parts=name.split('.');
+  for(let i=1;i<parts.length-1;i++){
+    const parent=parts.slice(i).join('.');
+    if(!exceptions.has(parent))exceptions.set(parent,[]);
+    exceptions.get(parent).push(name);
+  }
+}
+const conditional=groups.reject.filter(n=>exceptions.has(n));
+groups.reject=groups.reject.filter(n=>!exceptions.has(n));
+const patterns=conditional.map(n=>exceptPattern(n,exceptions.get(n)));
+const extra=k=>k==='reject'&&patterns.length?{domain_regex:patterns}:{};
 const field=k=>['networks','telegram'].includes(k)?'ip_cidr':'domain_suffix';
 const write=(file,data)=>{
   const dest='clients/'+file;
@@ -13,14 +29,20 @@ const write=(file,data)=>{
   fs.writeFileSync(dest,(typeof data==='string'?data:JSON.stringify(data))+'\n');
 };
 for(const [key,values] of Object.entries(groups)){
-  write('sets/'+key+'.json',{version:1,rules:[{[field(key)]:values}]});
+  write('sets/'+key+'.json',{version:1,rules:[{[field(key)]:values,...extra(key)}]});
 }
 const order=[['reject','block'],['ai','block','udp'],['ai','proxy'],['direct','direct'],['networks','direct'],['proxy','proxy'],['telegram','proxy']];
-const rules=({legacy=false,remote=false}={})=>order.map(([k,target,network])=>({
-  ...(remote&&['reject','proxy','networks'].includes(k)?{rule_set:[k]}:{[field(k)]:groups[k]}),
+const rules=({legacy=false,remote=false}={})=>{
+const result=order.map(([k,target,network])=>({
+  ...(remote&&['reject','proxy','networks'].includes(k)?{rule_set:[k]}:{[field(k)]:groups[k],...extra(k)}),
   ...(network?{network}:{}),
   ...(legacy?{outbound:target==='direct'?'bypass':target}:target==='block'?{action:'reject'}:{action:'route',outbound:target})
 }));
+result.splice(2,0,{type:'logical',mode:'and',rules:[
+  {domain_suffix:ai}, remote?{rule_set:['networks']}:{ip_cidr:networks}
+],...(legacy?{outbound:'block'}:{action:'reject'})});
+return result;
+};
 const android=(base='')=>({route:{
   ...(base?{rule_set:['reject','networks','proxy'].map(tag=>({type:'remote',tag,format:'source',url:base+'/sets/'+tag+'.json',update_interval:'1d'}))}:{}),
   rules:[{port:53,action:'hijack-dns'},{protocol:'dns',action:'hijack-dns'},{action:'sniff'},...rules({remote:!!base})],final:'direct'
@@ -37,19 +59,37 @@ const xray=order.map(([k,outboundTag,network])=>({
   enabled:true,remarks:'RU '+k+' '+outboundTag,outboundTag,...(network?{network}:{}),
   ...(field(k)==='ip_cidr'?{ip:groups[k]}:{domain:groups[k].map(host=>'domain:'+host)})
 }));
+if(patterns.length)xray[0].domain.push(...patterns.map(s=>'regexp:'+s));
+xray.splice(2,0,{enabled:true,remarks:'AI restricted networks',outboundTag:'block',domain:ai.map(n=>'domain:'+n),ip:networks});
 xray.push({enabled:true,remarks:'Default direct',network:'tcp,udp',outboundTag:'direct'});
 write('v2rayN/routing.json',xray);
 const shadow=['[General]','bypass-system = true','skip-proxy = localhost, 127.0.0.1','[Rule]'];
+for(const parent of conditional){
+  const not=exceptions.get(parent).map(n=>'(NOT,((DOMAIN-SUFFIX,'+n+')))').join(',');
+  shadow.push('AND,((DOMAIN-SUFFIX,'+parent+'),'+not+'),REJECT');
+}
+const small=[...shadow];
 for(const [k,target,network] of order){
   if(network){
-    for(const host of groups[k])shadow.push('AND,((DOMAIN-SUFFIX,'+host+'),(PROTOCOL,UDP)),REJECT');
+    for(const host of groups[k]){const row='AND,((DOMAIN-SUFFIX,'+host+'),(PROTOCOL,UDP)),REJECT';shadow.push(row);small.push(row)}
     continue;
   }
+  if(k==='ai')for(const host of ai){
+    const row='AND,((DOMAIN-SUFFIX,'+host+'),(GEOIP,RU)),REJECT';
+    shadow.push(row);
+    small.push(row);
+  }
+  const entries=[];
   for(const item of groups[k]){
     const type=field(k)==='domain_suffix'?'DOMAIN-SUFFIX':item.includes(':')?'IP-CIDR6':'IP-CIDR';
+    entries.push([type,item].join(','));
     shadow.push([type,item,target==='block'?'REJECT':target.toUpperCase()].join(','));
   }
+  write('shadowrocket/'+k+'.list',entries.join('\n'));
+  small.push('RULE-SET,'+baseURL+'clients/shadowrocket/'+k+'.list,'+(target==='block'?'REJECT':target.toUpperCase()));
 }
+small.push('FINAL,DIRECT');
+write('shadowrocket/remote.conf',small.join('\n'));
 shadow.push('FINAL,DIRECT');
 write('shadowrocket/selective.conf',shadow.join('\n'));
 const json=f=>JSON.parse(fs.readFileSync('clients/'+f,'utf8'));
@@ -64,12 +104,15 @@ assert(independent && !shadow.includes('DOMAIN-SUFFIX,'+independent+',REJECT'));
 assert.equal(shadow.filter(line=>line.endsWith(',REJECT')&&line.startsWith('DOMAIN-SUFFIX,')).length,groups.reject.length);
 const sets=[json('nekobox-android/custom.json').route.rules.slice(3),json('nekoray/custom-routes.json').rules,json('throne/profile.json').route.rules,json('v2rayN/routing.json').slice(0,-1)];
 for(const list of sets){
+  const [guard]=list.splice(2,1);
+  assert.equal(guard.outboundTag??guard.outbound??guard.action,guard.action?'reject':'block');
+  assert.deepEqual(guard.ip??guard.rules[1].ip_cidr,networks);
   assert.equal(list.length,order.length);
   for(const [index,[key,target,net]] of order.entries()){
     const r=list[index], out=r.outboundTag??r.outbound??(r.action==='reject'?'block':'');
     assert.equal(out==='bypass'?'direct':out,target);
     assert.equal(r.network,net);
-    assert.deepEqual(r.domain?.map(d=>d.slice(7))??r.ip??r[field(key)],groups[key]);
+    assert.deepEqual(r.domain?.filter(d=>d.startsWith("domain:")).map(d=>d.slice(7))??r.ip??r[field(key)],groups[key]);
   }
 }
 for(const host of ['claudeusercontent.com','claudemcpcontent.com','anthropic.com','claude.ai']){

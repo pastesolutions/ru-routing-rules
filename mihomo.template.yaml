@@ -60,5 +60,7 @@ rules:
   - RULE-SET,ru-networks,DIRECT,no-resolve
   - AND,((RULE-SET,selected),(RULE-SET,ru-networks)),DIRECT
   - RULE-SET,selected,PROXY
+  - RULE-SET,selected,REJECT
   - RULE-SET,telegram-ip,PROXY,no-resolve
+  - RULE-SET,telegram-ip,REJECT,no-resolve
   - MATCH,DIRECT

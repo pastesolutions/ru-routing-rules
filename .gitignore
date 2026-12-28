@@ -26,3 +26,9 @@
 !/rules/reject-*.list
 !/rules/reject.list
 !/mihomo.template.yaml
+!/.gitattributes
+!/profiles.mjs
+!/verify.mjs
+!/clients/mihomo/*.yaml
+!/clients/shadowrocket/*.list
+!/clients/shadowrocket/*.conf

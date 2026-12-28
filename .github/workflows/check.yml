@@ -15,6 +15,20 @@ jobs:
         with:
           node-version: 24
       - run: node build.mjs
+      - name: Validate profiles with Mihomo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: v1.19.35
+        run: |
+          set -euo pipefail
+          file="mihomo-linux-amd64-v1-$VERSION.gz"
+          release="$(gh api "repos/MetaCubeX/mihomo/releases/tags/$VERSION")"
+          digest="$(jq -er --arg file "$file" '.assets[] | select(.name==$file) | .digest' <<<"$release")"
+          curl -fsSL --retry 3 "https://github.com/MetaCubeX/mihomo/releases/download/$VERSION/$file" -o "$RUNNER_TEMP/core.gz"
+          echo "${digest#sha256:}  $RUNNER_TEMP/core.gz" | sha256sum -c -
+          gzip -dc "$RUNNER_TEMP/core.gz" > "$RUNNER_TEMP/mihomo"
+          chmod +x "$RUNNER_TEMP/mihomo"
+          MIHOMO="$RUNNER_TEMP/mihomo" node verify.mjs
       - name: Publish validated lists
         run: |
           git add rules/ clients/ local-test.yaml

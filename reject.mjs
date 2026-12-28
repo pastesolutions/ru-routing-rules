@@ -1,3 +1,4 @@
+import {render,httpProfile} from './profiles.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -10,7 +11,7 @@ const labels={
   apple:'Телеметрия Apple', ads:'Реклама и трекеры', gambling:'Азартные игры'
 };
 const rows=text=>text.toLowerCase().split(/\r?\n/).map(x=>x.split('#')[0].trim()).filter(Boolean);
-const manual=file=>rows(fs.readFileSync(file,'utf8')).map(name=>{
+export const manual=file=>rows(fs.readFileSync(file,'utf8')).map(name=>{
   const ascii=domainToASCII(name);
   assert(!/[\s\/:?#@%]/.test(name)&&ascii.includes('.')&&!isIP(ascii),name);
   return ascii;
@@ -30,7 +31,7 @@ function parents(names){
 }
 export async function buildReject(root,psl){
   const white=new Set(manual('whitelist.txt'));
-  const whiteParents=parents(white);
+  for(const n of white)assert(/^[a-z0-9_-]+(?:[.][a-z0-9_-]+)+$/.test(n)&&!psl.has(n),n);
   const defs={
     manual:[],threats:['tif.mini'],windows:['native.winoffice','win-spy'],
     android:['native.huawei','native.samsung','native.xiaomi','native.oppo-realme','native.vivo'],
@@ -44,7 +45,7 @@ export async function buildReject(root,psl){
         if(key==='manual')throw Error('Invalid manual domain: '+name);
         return;
       }
-      if(whiteParents.has(name)||suffix(white,name))return;
+      if(suffix(white,name))return;
       if(key==='ads'&&['android','apple','windows'].some(k=>suffix(sets[k],name)))return;
       set.add(name);
     }
@@ -85,7 +86,10 @@ export async function buildReject(root,psl){
   const keys=Object.keys(labels);
   const groups=keys.map(k=>'  - name: "'+labels[k]+'"\n    type: select\n    proxies: [REJECT, PASS]').join('\n');
   const providers=keys.map(k=>'  reject-'+k+':\n    type: file\n    behavior: domain\n    format: text\n    path: ./rules/reject-'+k+'.list').join('\n');
-  const rules=keys.map(k=>'  - RULE-SET,reject-'+k+','+labels[k]).join('\n');
   const base=fs.readFileSync('mihomo.template.yaml','utf8');
-  fs.writeFileSync('local-test.yaml',base.replace('proxy-groups:','profile:\n  store-selected: true\nproxy-groups:\n'+groups).replace('rule-providers:','rule-providers:\n'+providers).replace('\nrules:\n','\nrules:\n'+rules+'\n'));
+  const local=render(base,labels,groups,providers,[...white]);
+  assert.equal(local,render(base.replace(/\r?\n/g,'\r\n'),labels,groups,providers,[...white]));
+  fs.mkdirSync('clients/mihomo',{recursive:true});
+  fs.writeFileSync('clients/mihomo/http.yaml',httpProfile(local));
+  fs.writeFileSync('local-test.yaml',local);
 }
