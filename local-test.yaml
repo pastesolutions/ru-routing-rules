@@ -5,7 +5,30 @@ listeners:
     type: http
     listen: 127.0.0.1
     port: 17891
+profile:
+  store-selected: true
 proxy-groups:
+  - name: "Свои блокировки"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Угрозы и фишинг"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Телеметрия Windows"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Телеметрия Android"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Телеметрия Apple"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Реклама и трекеры"
+    type: select
+    proxies: [REJECT, PASS]
+  - name: "Азартные игры"
+    type: select
+    proxies: [REJECT, PASS]
   - name: PROXY
     type: select
     proxies: [DIRECT]
@@ -15,6 +38,41 @@ proxy-groups:
     proxies: [REJECT]
 
 rule-providers:
+  reject-manual:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/reject-manual.list
+  reject-threats:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/reject-threats.list
+  reject-windows:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/reject-windows.list
+  reject-android:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/reject-android.list
+  reject-apple:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/reject-apple.list
+  reject-ads:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/reject-ads.list
+  reject-gambling:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/reject-gambling.list
   local-direct:
     type: file
     behavior: domain
@@ -42,6 +100,13 @@ rule-providers:
     path: ./rules/telegram-ip.list
 
 rules:
+  - RULE-SET,reject-manual,Свои блокировки
+  - RULE-SET,reject-threats,Угрозы и фишинг
+  - RULE-SET,reject-windows,Телеметрия Windows
+  - RULE-SET,reject-android,Телеметрия Android
+  - RULE-SET,reject-apple,Телеметрия Apple
+  - RULE-SET,reject-ads,Реклама и трекеры
+  - RULE-SET,reject-gambling,Азартные игры
   - AND,((IN-NAME,private-browser),(RULE-SET,local-direct)),REJECT
   - AND,((IN-NAME,private-browser),(RULE-SET,ru-networks)),REJECT
   - IN-NAME,private-browser,PRIVATE

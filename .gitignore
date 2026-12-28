@@ -19,3 +19,10 @@
 !/clients/**/
 !/clients/**/*.json
 !/clients/shadowrocket/selective.conf
+!/LICENSE-HaGeZi
+!/reject.mjs
+!/block.txt
+!/whitelist.txt
+!/rules/reject-*.list
+!/rules/reject.list
+!/mihomo.template.yaml

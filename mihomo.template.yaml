@@ -1,0 +1,64 @@
+# Локальная проверка. В рабочем профиле сохранить свою группу PROXY.
+mode: rule
+listeners:
+  - name: private-browser
+    type: http
+    listen: 127.0.0.1
+    port: 17891
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+
+  - name: PRIVATE
+    type: select
+    proxies: [REJECT]
+
+rule-providers:
+  local-direct:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/direct.list
+  sensitive:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/private-services.list
+  selected:
+    type: file
+    behavior: domain
+    format: text
+    path: ./rules/proxy.list
+  ru-networks:
+    type: file
+    behavior: ipcidr
+    format: text
+    path: ./rules/ru-local.txt
+  telegram-ip:
+    type: file
+    behavior: ipcidr
+    format: text
+    path: ./rules/telegram-ip.list
+
+rules:
+  - AND,((IN-NAME,private-browser),(RULE-SET,local-direct)),REJECT
+  - AND,((IN-NAME,private-browser),(RULE-SET,ru-networks)),REJECT
+  - IN-NAME,private-browser,PRIVATE
+  - IN-NAME,private-browser,REJECT
+  - AND,((RULE-SET,sensitive),(NETWORK,UDP)),REJECT
+  - AND,((RULE-SET,sensitive),(RULE-SET,ru-networks)),REJECT
+  - RULE-SET,sensitive,PRIVATE
+  - RULE-SET,sensitive,REJECT
+  - RULE-SET,local-direct,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - RULE-SET,ru-networks,DIRECT,no-resolve
+  - AND,((RULE-SET,selected),(RULE-SET,ru-networks)),DIRECT
+  - RULE-SET,selected,PROXY
+  - RULE-SET,telegram-ip,PROXY,no-resolve
+  - MATCH,DIRECT
