@@ -46,84 +46,84 @@ rule-providers:
     format: text
     path: ./rules/reject-manual.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-manual.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/reject-manual.list
   reject-threats:
     type: http
     behavior: domain
     format: text
     path: ./rules/reject-threats.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-threats.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/reject-threats.list
   reject-windows:
     type: http
     behavior: domain
     format: text
     path: ./rules/reject-windows.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-windows.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/reject-windows.list
   reject-android:
     type: http
     behavior: domain
     format: text
     path: ./rules/reject-android.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-android.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/reject-android.list
   reject-apple:
     type: http
     behavior: domain
     format: text
     path: ./rules/reject-apple.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-apple.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/reject-apple.list
   reject-ads:
     type: http
     behavior: domain
     format: text
     path: ./rules/reject-ads.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-ads.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/reject-ads.list
   reject-gambling:
     type: http
     behavior: domain
     format: text
     path: ./rules/reject-gambling.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/reject-gambling.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/reject-gambling.list
   local-direct:
     type: http
     behavior: domain
     format: text
     path: ./rules/direct.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/direct.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/direct.list
   sensitive:
     type: http
     behavior: domain
     format: text
     path: ./rules/private-services.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/private-services.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/private-services.list
   selected:
     type: http
     behavior: domain
     format: text
     path: ./rules/proxy.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/proxy.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/proxy.list
   ru-networks:
     type: http
     behavior: ipcidr
     format: text
     path: ./rules/ru-local.txt
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/ru-local.txt
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/ru-local.txt
   telegram-ip:
     type: http
     behavior: ipcidr
     format: text
     path: ./rules/telegram-ip.list
     interval: 86400
-    url: https://raw.githubusercontent.com/OWNER/REPOSITORY/main/rules/telegram-ip.list
+    url: https://raw.githubusercontent.com/pastesolutions/ru-routing-rules/main/rules/telegram-ip.list
 
 rules:
   - RULE-SET,reject-manual,Свои блокировки
