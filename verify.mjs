@@ -66,7 +66,11 @@ function checkAddons(mihomo){
   const cfg=apply(structuredClone(source));
   for(const key of ['proxies','dns','tun'])assert.deepEqual(cfg[key],source[key]);
   assert.equal(cfg['proxy-groups'].length,12);
-  assert.equal(cfg['mixed-port'],7897);
+  assert(!Object.hasOwn(cfg,'mixed-port'));
+  assert(!/^mixed-port:/m.test(fs.readFileSync('clients/mihomo/merge.yaml','utf8')));
+  const existing={'mixed-port':7890};
+  Object.defineProperty(existing,'mixed-port',{writable:false});
+  assert.equal(apply(existing)['mixed-port'],7890);
   assert(cfg.listeners.some(l=>l.type==='mixed' && l.listen==='127.0.0.1' && l.port===17892 && l.udp));
   for(const port of [7897,17892]){
     const g=cfg['proxy-groups'].find(g=>g.name==='MIXED '+port);

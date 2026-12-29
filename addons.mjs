@@ -24,7 +24,7 @@ function remoteRules(legacy){
 function extensions(write){
   const yaml=fs.readFileSync('clients/mihomo/http.yaml','utf8').replace(/\r/g,'');
   const body=yaml.slice(yaml.indexOf('profile:\n'));
-  const header=yaml.slice(yaml.indexOf('mode: rule'),yaml.indexOf('  - name: private-browser'));
+  const header=yaml.slice(yaml.indexOf('mode: rule'),yaml.indexOf('  - name: private-browser')).replace(/^mixed-port: .*$/m,'').replace('\n\n','\n');
   const merge=header+body.replace(/^  - .*IN-NAME,private-browser.*\n/gm,'')
     .replaceAll('include-all-proxies: true','include-all: true');
   write('mihomo/merge.yaml',merge.trimEnd());
@@ -74,7 +74,6 @@ function main(config) {
       throw Error('Port or listener already in use: '+e.port);
   }
   config.listeners = listeners.concat(extra);
-  config['mixed-port'] = mainPort;
   if (mainPort !== 7897) {
     part.rules = part.rules.map(r => r.replace('IN-PORT,7897,MIXED 7897','IN-PORT,'+mainPort+',MIXED '+mainPort));
     part['proxy-groups'].find(g => g.name === 'MIXED 7897').name = 'MIXED '+mainPort;

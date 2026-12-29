@@ -314,7 +314,6 @@ function main(config) {
       throw Error('Port or listener already in use: '+e.port);
   }
   config.listeners = listeners.concat(extra);
-  config['mixed-port'] = mainPort;
   if (mainPort !== 7897) {
     part.rules = part.rules.map(r => r.replace('IN-PORT,7897,MIXED 7897','IN-PORT,'+mainPort+',MIXED '+mainPort));
     part['proxy-groups'].find(g => g.name === 'MIXED 7897').name = 'MIXED '+mainPort;

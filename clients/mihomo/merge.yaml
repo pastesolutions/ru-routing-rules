@@ -1,5 +1,4 @@
 mode: rule
-mixed-port: 7897
 listeners:
   - name: mixed-extra
     type: mixed
