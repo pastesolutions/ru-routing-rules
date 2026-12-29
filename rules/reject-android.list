@@ -103,6 +103,7 @@
 +.album-sg01a.ocloud.heytapmobi.com
 +.alliance-adreq-asia.vivoglobal.com
 +.alliance-adreq-in.vivoglobal.com
++.ams-howl.api.intl.miui.com
 +.analytics-api.samsunghealthcn.com
 +.analytics-dev-api.test.samsunghealth.com
 +.analytics-stg.samsungknox.com
@@ -117,6 +118,7 @@
 +.api-id.play.heytapmobile.com
 +.api-id.theme.heytapmobi.com
 +.api-id.theme.heytapmobile.com
++.api-partners.kindred.co
 +.api-rec.stellar.intl.miui.com
 +.api.accelerator.intl.miui.com
 +.api.ads.xiaomi.com
@@ -140,6 +142,7 @@
 +.api.mintbrs.intl.miui.com
 +.api.miui.security.xiaomi.com
 +.api.muc.intl.miui.com
++.api.newsfeed.intl.miui.com
 +.api.runestone.samsung.com
 +.api.sec.miui.com
 +.api.setting.intl.miui.com
@@ -564,6 +567,7 @@
 +.events-dre.op.dbankcloud.com
 +.events-dre.op.hicloud.com
 +.events.miui.com
++.events.viuing.io
 +.ex-adreq-asia.vivoglobal.com
 +.ex-adreq-in.vivoglobal.com
 +.ex-romsp-unifyconfig.vivoglobal.com
@@ -773,6 +777,7 @@
 +.in-vpushonrt-stsdk.vivoglobal.com
 +.in-vpushort-stsdk.vivoglobal.com
 +.in.tv.global.mi.com
++.ind-howl.api.intl.miui.com
 +.india.miui.com
 +.inf.miui.com
 +.info.analysis.kp.sec.miui.com
@@ -788,6 +793,8 @@
 +.jupiter.intl.sys.miui.com
 +.jupiter.rus.sys.miui.com
 +.jupiter.sys.miui.com
++.kaikai-now.eu.cosmose.co
++.kaikai-now.sg.cosmose.co
 +.kpu.samsungelectronics.com
 +.kuyun.com
 +.kz-analyzer-appstore.vivoglobal.com
@@ -821,6 +828,7 @@
 +.log-eap-in.coloros.com
 +.log-eap-sg.coloros.com
 +.log-eap.coloros.com
++.log.lscreenc.com
 +.logbak.hicloud.com
 +.logforward.browser.heytapmobi.com
 +.logservice-dra.platform.hicloud.com
@@ -977,8 +985,6 @@
 +.mistat.xiaomi.com
 +.mistat.xiaomi.com.download.ks-cdn.com
 +.mistat.xiaomi.com.mgslb.com
-+.miui-l7-data-other-c3.pt.miui.com
-+.miui-l7-data-other.pt.miui.com
 +.miui.net
 +.mlog.search.xiaomi.net
 +.mm-miuilog.sms.intl.xiaomi.com
@@ -991,6 +997,7 @@
 +.mob.pandora.xiaomi.com
 +.mon.be.xiaomi.com
 +.monitor.pt.ai.xiaomi.com
++.mos-howl.api.intl.miui.com
 +.mqs-log.miui.com
 +.msg.ptqy.gitv.tv
 +.msg.video.ptqy.gitv.tv
@@ -1331,6 +1338,7 @@
 +.sg-cfg-stsdk.vivoglobal.com
 +.sg.ekatox.com
 +.sgp-api.xmpush.global.xiaomi.com
++.sgp-howl.api.intl.miui.com
 +.shealth-analytics-api.samsunghealth.com
 +.shealth-analytics-stg-api.samsunghealth.com
 +.shoes.app-xae.xiaomi.com
@@ -1376,6 +1384,7 @@
 +.storedl3f.nearme.com.cn
 +.storedl4f.nearme.com.cn
 +.storedl5f.nearme.com.cn
++.stream.feedcoopapi.com
 +.stsdk.vivoglobal.com
 +.sys.intl.xiaomi.com
 +.sys.tv.india.xiaomi.com
