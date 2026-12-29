@@ -61,10 +61,10 @@ function main(config) {
     group.proxies = ['REJECT'].concat(nodes);
     if (providers.length) group.use = providers;
   }
-  const mainPort = Number(config['mixed-port'] || 7897);
   const extra = [
     {name:'private-browser',type:'http',listen:'127.0.0.1',port:17891},
-    {name:'mixed-extra',type:'mixed',listen:'127.0.0.1',port:17892,udp:true}
+    {name:'mixed-extra',type:'mixed',listen:'127.0.0.1',port:17892,udp:true},
+    {name:'mixed-second',type:'mixed',listen:'127.0.0.1',port:17893,udp:true}
   ];
   const listeners = (config.listeners || []).filter(l => !extra.some(e =>
     l.name === e.name && l.type === e.type && Number(l.port) === e.port && l.listen === e.listen));
@@ -74,10 +74,6 @@ function main(config) {
       throw Error('Port or listener already in use: '+e.port);
   }
   config.listeners = listeners.concat(extra);
-  if (mainPort !== 7897) {
-    part.rules = part.rules.map(r => r.replace('IN-PORT,7897,MIXED 7897','IN-PORT,'+mainPort+',MIXED '+mainPort));
-    part['proxy-groups'].find(g => g.name === 'MIXED 7897').name = 'MIXED '+mainPort;
-  }
   config.mode = 'rule';
   config.profile = Object.assign({}, config.profile || {}, {'store-selected':true});
   config['proxy-groups'] = part['proxy-groups'];

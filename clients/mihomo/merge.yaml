@@ -5,6 +5,11 @@ listeners:
     listen: 127.0.0.1
     port: 17892
     udp: true
+  - name: mixed-second
+    type: mixed
+    listen: 127.0.0.1
+    port: 17893
+    udp: true
 profile:
   store-selected: true
 proxy-groups:
@@ -29,7 +34,7 @@ proxy-groups:
   - name: "Азартные игры"
     type: select
     proxies: [REJECT, PASS]
-  - name: MIXED 7897
+  - name: MIXED 17893
     type: select
     include-all: true
     proxies: [PASS, PROXY, DIRECT, REJECT]
@@ -148,7 +153,7 @@ rules:
   - AND,((RULE-SET,sensitive),(RULE-SET,ru-networks)),REJECT
   - RULE-SET,sensitive,PRIVATE
   - RULE-SET,sensitive,REJECT
-  - IN-PORT,7897,MIXED 7897
+  - IN-NAME,mixed-second,MIXED 17893
   - IN-NAME,mixed-extra,MIXED 17892
   - PROCESS-NAME,qbittorrent,Torrent
   - PROCESS-NAME,qbittorrent.exe,Torrent
