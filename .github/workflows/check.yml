@@ -29,6 +29,19 @@ jobs:
           tar -xzf "$RUNNER_TEMP/sg.tar.gz" -C "$RUNNER_TEMP" "$name/sing-box"
           echo "SING_BOX=$RUNNER_TEMP/$name/sing-box" >> "$GITHUB_ENV"
       - run: node build.mjs
+      - name: Install Xray for Geo profile test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file=Xray-linux-64.zip
+          release="$(gh api repos/XTLS/Xray-core/releases/tags/v26.6.1)"
+          digest="$(jq -er --arg file "$file" '.assets[] | select(.name==$file) | .digest' <<<"$release")"
+          curl -fsSL --retry 3 "https://github.com/XTLS/Xray-core/releases/download/v26.6.1/$file" -o "$RUNNER_TEMP/$file"
+          echo "${digest#sha256:}  $RUNNER_TEMP/$file" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/$file" xray -d "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/xray"
+          echo "XRAY=$RUNNER_TEMP/xray" >> "$GITHUB_ENV"
       - name: Validate profiles with Mihomo
         env:
           GH_TOKEN: ${{ github.token }}

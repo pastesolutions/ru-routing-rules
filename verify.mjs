@@ -29,7 +29,7 @@ try{
   {
     const bin='C:/Program Files/v2rayN-windows-64/bin/';
     const sg=process.env.SING_BOX || bin+'sing_box/sing-box.exe';
-    for(const name of ['karing/guard','sets/ai','sets/direct','sets/networks','sets/proxy','sets/telegram','sets/reject']){
+    for(const name of ['sets/discord','karing/guard','sets/ai','sets/direct','sets/networks','sets/proxy','sets/telegram','sets/reject']){
       run(sg,['rule-set','compile','clients/'+name+'.json','-o',path.join(dir,'check.srs')]);
     }
     for(const [name,host] of Object.entries({ai:'bridge.claudeusercontent.com',direct:'gosuslugi.ru',telegram:'149.154.160.1',proxy:'youtube.com',networks:'127.0.0.1'})){
@@ -37,7 +37,7 @@ try{
       assert.equal(message.status,0);
       assert.match(message.stdout+message.stderr,/^match rules/m);
     }
-    console.log('Karing: 7 sing-box rule sets compiled, sample matches OK');
+    console.log('Karing: 8 sing-box rule sets compiled, sample matches OK');
     const routes=[json('nekobox-android/custom.json').route,json('throne/profile.json').route];
     if(fs.existsSync('clients/nekobox-android/remote.json'))routes.push(json('nekobox-android/remote.json').route);
     for(const route of routes){
@@ -45,12 +45,16 @@ try{
       console.log('sing-box route OK');
     }
   }
-  if(process.platform==='win32'){
+  if(process.platform==='win32'||process.env.XRAY){
     const bin='C:/Program Files/v2rayN-windows-64/bin/';
+    const xray=process.env.XRAY || bin+'xray/xray.exe';
     const rules=json('v2rayN/routing.json').map(({remarks,enabled,...r})=>({type:'field',...r}));
     const config={outbounds:['direct','proxy','block'].map(tag=>({protocol:tag==='block'?'blackhole':'freedom',tag})),routing:{rules}};
-    run(bin+'xray/xray.exe',['run','-test','-config',temp('xray.json',config)]);
-    console.log('Xray route OK');
+    execFileSync(xray,['run','-test','-config',temp('xray.json',config)],{
+      windowsHide:true,timeout:90000,stdio:'inherit',cwd:dir,
+      env:{...process.env,XRAY_LOCATION_ASSET:path.resolve('clients/v2rayN')}
+    });
+    console.log('Xray Geo OK');
   }
 }finally{fs.rmSync(dir,{recursive:true,force:true})}
 
@@ -61,7 +65,7 @@ function checkAddons(mihomo){
   const source={proxies:[node],dns:{enable:false},tun:{enable:false},rules:['MATCH,REJECT']};
   const cfg=apply(structuredClone(source));
   for(const key of ['proxies','dns','tun'])assert.deepEqual(cfg[key],source[key]);
-  assert.equal(cfg['proxy-groups'].length,10);
+  assert.equal(cfg['proxy-groups'].length,11);
   assert.equal(cfg.rules.filter(s=>s.includes('RULE-SET,reject-')).length,7);
   assert.equal(Object.keys(cfg['rule-providers']).length,12);
   assert.equal(cfg.rules.at(-1),'MATCH,DIRECT');
@@ -82,11 +86,22 @@ function checkAddons(mihomo){
   assert.deepEqual([...cfg['proxy-groups'].find(g=>g.name==='Torrent').proxies],['DIRECT','PROXY','REJECT']);
   assert(cfg.rules.indexOf('PROCESS-NAME,qbittorrent.exe,Torrent')>cfg.rules.indexOf('RULE-SET,sensitive,REJECT'));
   for(const [rules,index,target] of [[android.rules,6,'direct'],[neko['+rules'],3,'bypass']]){
+    const [dc,client]=rules.splice(index,2);
+    assert(dc.domain_suffix.includes('discord.media') && dc.outbound==='proxy');
+    assert(client.outbound==='proxy' && (client.package_name??client.process_name).includes(target==='direct'?'com.discord':'Discord.exe'));
     const [bt,apps]=rules.splice(index,2);
     assert.deepEqual(bt.protocol,['bittorrent']);
     assert.equal(bt.outbound,target);
     assert.equal(apps.outbound,target);
     assert((apps.package_name??apps.process_name).includes(target==='direct'?'org.proninyaroslav.libretorrent':'qbittorrent.exe'));
+  }
+  const [discord]=throne.rules.splice(3,1);
+  assert.equal(discord.outbound,'proxy');
+  assert.deepEqual(discord.rule_set,[baseURL+'clients/throne/rr-discord.srs']);
+  assert.deepEqual([...cfg['proxy-groups'].find(g=>g.name==='Discord').proxies],['PROXY','DIRECT','REJECT']);
+  for(const match of ['DOMAIN-SUFFIX,discord.media,Discord','PROCESS-NAME,Discord.exe,Discord']){
+    assert(cfg.rules.indexOf(match)>cfg.rules.indexOf('RULE-SET,sensitive,REJECT'));
+    assert(cfg.rules.indexOf(match)<cfg.rules.indexOf('RULE-SET,local-direct,DIRECT'));
   }
   const [torrent]=throne.rules.splice(3,1);
   assert.equal(torrent.outbound,'direct');

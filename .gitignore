@@ -37,3 +37,6 @@
 !/clients/throne/import.txt
 !/clients/throne/*.srs
 !/torrent.mjs
+!/geo.mjs
+!/clients/v2rayN/*.dat
+!/discord.mjs
