@@ -157,6 +157,26 @@ function main(config) {
       ]
     },
     {
+      "name": "MIXED 7897",
+      "type": "select",
+      "proxies": [
+        "PASS",
+        "PROXY",
+        "DIRECT",
+        "REJECT"
+      ]
+    },
+    {
+      "name": "MIXED 17892",
+      "type": "select",
+      "proxies": [
+        "PASS",
+        "PROXY",
+        "DIRECT",
+        "REJECT"
+      ]
+    },
+    {
       "name": "Torrent",
       "type": "select",
       "proxies": [
@@ -196,6 +216,8 @@ function main(config) {
     "AND,((RULE-SET,sensitive),(RULE-SET,ru-networks)),REJECT",
     "RULE-SET,sensitive,PRIVATE",
     "RULE-SET,sensitive,REJECT",
+    "IN-PORT,7897,MIXED 7897",
+    "IN-NAME,mixed-extra,MIXED 17892",
     "PROCESS-NAME,qbittorrent,Torrent",
     "PROCESS-NAME,qbittorrent.exe,Torrent",
     "PROCESS-NAME,qbittorrent-nox,Torrent",
@@ -270,13 +292,33 @@ function main(config) {
     p && p.name && !['direct','reject','pass'].includes(String(p.type).toLowerCase())
   ).map(p => p.name);
   for (const group of part['proxy-groups']) {
+    if (group.name.startsWith('MIXED ')) {
+      group.proxies = group.proxies.concat(nodes);
+      if (providers.length) group.use = providers;
+      continue;
+    }
     if (group.name !== 'PROXY' && group.name !== 'PRIVATE') continue;
     group.proxies = ['REJECT'].concat(nodes);
     if (providers.length) group.use = providers;
   }
-  const listeners = (config.listeners || []).filter(l => l.name !== 'private-browser');
-  if (listeners.some(l => Number(l.port) === 17891)) throw Error('Port 17891 is already in use');
-  config.listeners = listeners.concat([{name:'private-browser',type:'http',listen:'127.0.0.1',port:17891}]);
+  const mainPort = Number(config['mixed-port'] || 7897);
+  const extra = [
+    {name:'private-browser',type:'http',listen:'127.0.0.1',port:17891},
+    {name:'mixed-extra',type:'mixed',listen:'127.0.0.1',port:17892,udp:true}
+  ];
+  const listeners = (config.listeners || []).filter(l => !extra.some(e =>
+    l.name === e.name && l.type === e.type && Number(l.port) === e.port && l.listen === e.listen));
+  for (const e of extra) {
+    if (listeners.some(l => l.name === e.name || Number(l.port) === e.port) ||
+        ['port','socks-port','redir-port','tproxy-port','mixed-port'].some(k => Number(config[k]) === e.port))
+      throw Error('Port or listener already in use: '+e.port);
+  }
+  config.listeners = listeners.concat(extra);
+  config['mixed-port'] = mainPort;
+  if (mainPort !== 7897) {
+    part.rules = part.rules.map(r => r.replace('IN-PORT,7897,MIXED 7897','IN-PORT,'+mainPort+',MIXED '+mainPort));
+    part['proxy-groups'].find(g => g.name === 'MIXED 7897').name = 'MIXED '+mainPort;
+  }
   config.mode = 'rule';
   config.profile = Object.assign({}, config.profile || {}, {'store-selected':true});
   config['proxy-groups'] = part['proxy-groups'];

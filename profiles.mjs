@@ -45,12 +45,13 @@ export function render(base,labels,groups,providers,whitelist){
 
 export function httpProfile(local){
   const remote=local.replace(/^#.*\n/,'# Merge with local proxies before use.\n')
+    .replaceAll('    proxies: [PASS, PROXY, DIRECT, REJECT]', '    include-all-proxies: true\n    proxies: [PASS, PROXY, DIRECT, REJECT]')
     .replace('    proxies: [DIRECT]','    include-all-proxies: true\n    proxies: [REJECT]')
     .replace('    proxies: [REJECT]\n\nrule-providers:', '    include-all-proxies: true\n    proxies: [REJECT]\n\nrule-providers:')
     .replace(/    type: file\n((?:    [^\n]+\n)*?)    path: [.][/](rules[/][^\n]+)/g,
       (_,fields,file)=>'    type: http\n'+fields+'    path: ./'+file+'\n    interval: 86400\n    url: '+baseURL+file);
   assert.equal(remote.match(/type: http\n    behavior/g)?.length,12);
-  assert.equal(remote.match(/include-all-proxies: true/g)?.length,2);
+  assert.equal(remote.match(/include-all-proxies: true/g)?.length,4);
   assert(!remote.includes('proxies: [DIRECT]'));
   return remote;
 }

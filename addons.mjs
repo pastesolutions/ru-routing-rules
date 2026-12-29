@@ -24,7 +24,8 @@ function remoteRules(legacy){
 function extensions(write){
   const yaml=fs.readFileSync('clients/mihomo/http.yaml','utf8').replace(/\r/g,'');
   const body=yaml.slice(yaml.indexOf('profile:\n'));
-  const merge='mode: rule\n'+body.replace(/^  - .*IN-NAME,private-browser.*\n/gm,'')
+  const header=yaml.slice(yaml.indexOf('mode: rule'),yaml.indexOf('  - name: private-browser'));
+  const merge=header+body.replace(/^  - .*IN-NAME,private-browser.*\n/gm,'')
     .replaceAll('include-all-proxies: true','include-all: true');
   write('mihomo/merge.yaml',merge.trimEnd());
   const providers={};
@@ -35,12 +36,12 @@ function extensions(write){
     assert(data.url.startsWith(baseURL+'rules/')&&data.interval===86400);
     providers[name.slice(0,-1)]=data;
   }
-  const groups=[...merge.matchAll(/^  - name: "?([^"\n]+)"?$/gm)].map(([,name])=>({
-    name,type:'select',proxies:name==='Torrent'?['DIRECT','PROXY','REJECT']:['PROXY','PRIVATE'].includes(name)?['REJECT']:['REJECT','PASS']
+  const groups=[...body.matchAll(/^  - name: "?([^"\n]+)"?$/gm)].map(([,name])=>({
+    name,type:'select',proxies:name.startsWith('MIXED ')?['PASS','PROXY','DIRECT','REJECT']:name==='Torrent'?['DIRECT','PROXY','REJECT']:['PROXY','PRIVATE'].includes(name)?['REJECT']:['REJECT','PASS']
   }));
   const rules=body.split('\nrules:\n')[1].trim().split(/\n/).map(x=>x.trim().slice(2));
   assert.equal(Object.keys(providers).length,12);
-  assert.equal(groups.length,10);
+  assert.equal(groups.length,12);
   assert.equal(rules.at(-1),'MATCH,DIRECT');
   const payload=JSON.stringify({'rule-providers':providers,'proxy-groups':groups,rules},null,2);
   write('mihomo/script.js',`// Clash Verge Rev: apply to one subscription. No network calls.
@@ -51,13 +52,33 @@ function main(config) {
     p && p.name && !['direct','reject','pass'].includes(String(p.type).toLowerCase())
   ).map(p => p.name);
   for (const group of part['proxy-groups']) {
+    if (group.name.startsWith('MIXED ')) {
+      group.proxies = group.proxies.concat(nodes);
+      if (providers.length) group.use = providers;
+      continue;
+    }
     if (group.name !== 'PROXY' && group.name !== 'PRIVATE') continue;
     group.proxies = ['REJECT'].concat(nodes);
     if (providers.length) group.use = providers;
   }
-  const listeners = (config.listeners || []).filter(l => l.name !== 'private-browser');
-  if (listeners.some(l => Number(l.port) === 17891)) throw Error('Port 17891 is already in use');
-  config.listeners = listeners.concat([{name:'private-browser',type:'http',listen:'127.0.0.1',port:17891}]);
+  const mainPort = Number(config['mixed-port'] || 7897);
+  const extra = [
+    {name:'private-browser',type:'http',listen:'127.0.0.1',port:17891},
+    {name:'mixed-extra',type:'mixed',listen:'127.0.0.1',port:17892,udp:true}
+  ];
+  const listeners = (config.listeners || []).filter(l => !extra.some(e =>
+    l.name === e.name && l.type === e.type && Number(l.port) === e.port && l.listen === e.listen));
+  for (const e of extra) {
+    if (listeners.some(l => l.name === e.name || Number(l.port) === e.port) ||
+        ['port','socks-port','redir-port','tproxy-port','mixed-port'].some(k => Number(config[k]) === e.port))
+      throw Error('Port or listener already in use: '+e.port);
+  }
+  config.listeners = listeners.concat(extra);
+  config['mixed-port'] = mainPort;
+  if (mainPort !== 7897) {
+    part.rules = part.rules.map(r => r.replace('IN-PORT,7897,MIXED 7897','IN-PORT,'+mainPort+',MIXED '+mainPort));
+    part['proxy-groups'].find(g => g.name === 'MIXED 7897').name = 'MIXED '+mainPort;
+  }
   config.mode = 'rule';
   config.profile = Object.assign({}, config.profile || {}, {'store-selected':true});
   config['proxy-groups'] = part['proxy-groups'];

@@ -1,11 +1,23 @@
 # Локальная проверка. В рабочем профиле сохранить свою группу PROXY.
 mode: rule
+mixed-port: 7897
 listeners:
+  - name: mixed-extra
+    type: mixed
+    listen: 127.0.0.1
+    port: 17892
+    udp: true
   - name: private-browser
     type: http
     listen: 127.0.0.1
     port: 17891
 proxy-groups:
+  - name: MIXED 7897
+    type: select
+    proxies: [PASS, PROXY, DIRECT, REJECT]
+  - name: MIXED 17892
+    type: select
+    proxies: [PASS, PROXY, DIRECT, REJECT]
   - name: PROXY
     type: select
     proxies: [DIRECT]
@@ -50,6 +62,8 @@ rules:
   - AND,((RULE-SET,sensitive),(RULE-SET,ru-networks)),REJECT
   - RULE-SET,sensitive,PRIVATE
   - RULE-SET,sensitive,REJECT
+  - IN-PORT,7897,MIXED 7897
+  - IN-NAME,mixed-extra,MIXED 17892
   - RULE-SET,local-direct,DIRECT
   - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
   - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve

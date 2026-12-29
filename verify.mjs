@@ -65,7 +65,18 @@ function checkAddons(mihomo){
   const source={proxies:[node],dns:{enable:false},tun:{enable:false},rules:['MATCH,REJECT']};
   const cfg=apply(structuredClone(source));
   for(const key of ['proxies','dns','tun'])assert.deepEqual(cfg[key],source[key]);
-  assert.equal(cfg['proxy-groups'].length,10);
+  assert.equal(cfg['proxy-groups'].length,12);
+  assert.equal(cfg['mixed-port'],7897);
+  assert(cfg.listeners.some(l=>l.type==='mixed' && l.listen==='127.0.0.1' && l.port===17892 && l.udp));
+  for(const port of [7897,17892]){
+    const g=cfg['proxy-groups'].find(g=>g.name==='MIXED '+port);
+    assert.deepEqual([...g.proxies],['PASS','PROXY','DIRECT','REJECT',node.name]);
+    const pos=cfg.rules.indexOf(port===7897?'IN-PORT,7897,MIXED 7897':'IN-NAME,mixed-extra,MIXED 17892');
+    assert(pos>cfg.rules.indexOf('RULE-SET,sensitive,REJECT') && pos<cfg.rules.indexOf('PROCESS-NAME,qbittorrent.exe,Torrent'));
+  }
+  assert.throws(()=>apply({'mixed-port':17892}),/already in use/);
+  assert.throws(()=>apply({listeners:[{name:'other',port:17892}]}),/already in use/);
+  assert(apply({'mixed-port':7890}).rules.includes('IN-PORT,7890,MIXED 7890'));
   assert.equal(cfg.rules.filter(s=>s.includes('RULE-SET,reject-')).length,7);
   assert.equal(Object.keys(cfg['rule-providers']).length,12);
   assert.equal(cfg.rules.at(-1),'MATCH,DIRECT');
