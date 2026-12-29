@@ -1,4 +1,3 @@
-import {discordApps,discordDomains,discordRules,discordSet} from './discord.mjs';
 import {generateGeo} from './geo.mjs';
 import {processes,torrentRules,shadowAgents} from './torrent.mjs';
 import {baseURL,exceptPattern} from './profiles.mjs';
@@ -56,8 +55,6 @@ const profile=karing.map(([name,outbound,file])=>({
 }));
 write('sets/torrent.json',{version:1,rules:[{process_name:processes}]});
 profile.splice(3,0,{name:'Torrent',outbound:'direct',switch:true,protocol:['bittorrent']});
-write('sets/discord.json',{version:1,rules:discordSet});
-profile.splice(3,0,{name:'Discord',outbound:'currentSelected',switch:true,rule_set:[baseURL+'clients/sets/discord.json']});
 write('karing/diversion_rules_custom.json',{rules:profile});
 const order=[['reject','block'],['ai','block','udp'],['ai','proxy'],['direct','direct'],['networks','direct'],['proxy','proxy'],['telegram','proxy']];
 const rules=(platform='android')=>{
@@ -70,7 +67,7 @@ const result=order.map(([k,target,network])=>({
 result.splice(2,0,{type:'logical',mode:'and',rules:[
   {domain_suffix:ai}, {ip_cidr:networks}
 ],...(legacy?{outbound:'block'}:{action:'reject'})});
-result.splice(4,0,...discordRules(platform),...torrentRules(platform));
+result.splice(4,0,...torrentRules(platform));
 return result;
 };
 write('nekobox-android/custom.json',{route:{
@@ -84,13 +81,10 @@ const xray=order.map(([k,outboundTag,network])=>({
 }));
 xray.splice(2,0,{enabled:true,remarks:'AI restricted networks',outboundTag:'block',domain:['geosite:rr-ai'],ip:['geoip:rr-networks']});
 xray.splice(4,0,{enabled:true,remarks:'Torrent',protocol:['bittorrent'],outboundTag:'direct'});
-xray.splice(4,0,
-  {enabled:true,remarks:'Discord domains',domain:['geosite:rr-discord'],outboundTag:'proxy'},
-  {enabled:true,remarks:'Discord apps',process:discordApps,outboundTag:'proxy'});
 xray.push({enabled:true,remarks:'Default direct',network:'tcp,udp',outboundTag:'direct'});
 write('v2rayN/routing.json',xray);
-generateGeo({...groups,discord:discordDomains},patterns);
-const shadow=['[General]','bypass-system = true','skip-proxy = localhost, 127.0.0.1','[Proxy Group]','Discord = select,PROXY,DIRECT,REJECT','Torrent = select,DIRECT,PROXY,REJECT','[Rule]'];
+generateGeo(groups,patterns);
+const shadow=['[General]','bypass-system = true','skip-proxy = localhost, 127.0.0.1','[Proxy Group]','Torrent = select,DIRECT,PROXY,REJECT','[Rule]'];
 for(const parent of conditional){
   const not=exceptions.get(parent).map(n=>'(NOT,((DOMAIN-SUFFIX,'+n+')))').join(',');
   shadow.push('AND,((DOMAIN-SUFFIX,'+parent+'),'+not+'),REJECT');
@@ -105,11 +99,6 @@ for(const [k,target,network] of order){
     const row='AND,((DOMAIN-SUFFIX,'+host+'),(GEOIP,RU)),REJECT';
     shadow.push(row);
     small.push(row);
-  }
-  if(k==='direct')for(const host of discordDomains){
-    const row='DOMAIN-SUFFIX,'+host+',Discord';
-    small.push(row);
-    shadow.push(row);
   }
   if(k==='direct')for(const agent of shadowAgents){
     const row='USER-AGENT,'+agent+'*,Torrent';
@@ -131,7 +120,6 @@ shadow.push('FINAL,DIRECT');
 write('shadowrocket/selective.conf',shadow.join('\n'));
 const json=f=>JSON.parse(fs.readFileSync('clients/'+f,'utf8'));
 const imported=json('karing/diversion_rules_custom.json').rules;
-assert.deepEqual(imported.splice(3,1)[0],{name:'Discord',outbound:'currentSelected',switch:true,rule_set:[baseURL+'clients/sets/discord.json']});
 assert.deepEqual(imported.splice(3,1)[0],{name:'Torrent',outbound:'direct',switch:true,protocol:['bittorrent']});
 assert.deepEqual(imported.map(r=>r.outbound),['block','block','currentSelected','direct','direct','currentSelected','currentSelected']);
 for(const [i,r] of imported.entries()){
@@ -145,7 +133,7 @@ generateAddons(write);
 const compact=json('nekobox-android/remote.json');
 assert(JSON.stringify(compact).length<5000);
 assert.equal(compact.route.rule_set.length,7);
-assert(shadow[7].endsWith(",REJECT"));
+assert(shadow[6].endsWith(",REJECT"));
 const checkOnly = new Set(groups.reject);
 const gambling = read('reject-gambling.list');
 const independent = gambling.find(n=>!n.split('.').some((_,i)=>checkOnly.has(n.split('.').slice(i).join('.'))));
@@ -153,10 +141,6 @@ assert(independent && !shadow.includes('DOMAIN-SUFFIX,'+independent+',REJECT'));
 assert.equal(shadow.filter(line=>line.endsWith(',REJECT')&&line.startsWith('DOMAIN-SUFFIX,')).length,groups.reject.length);
 const sets=[json('nekobox-android/custom.json').route.rules.slice(3),json('nekoray/custom-routes.json').rules,json('throne/profile.json').route.rules.slice(1),json('v2rayN/routing.json').slice(0,-1)];
 for(const [i,list] of sets.entries()){
-  const [dc,client]=list.splice(4,2);
-  assert.deepEqual(dc.domain??dc.domain_suffix,i===3?['geosite:rr-discord']:discordDomains);
-  assert((client.process??client.process_name??client.package_name).includes(i===0?'com.discord':'Discord'));
-  for(const rule of [dc,client])assert.equal(rule.outboundTag??rule.outbound,'proxy');
   const [bt,app]=list.splice(4,i===3?1:2);
   assert.deepEqual(bt.protocol,['bittorrent']);
   assert.equal(bt.outboundTag??bt.outbound,i===1?'bypass':'direct');

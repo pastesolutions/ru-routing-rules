@@ -36,7 +36,7 @@ function entry(name,records){
   return field(1,Buffer.concat([field(1,'RR-'+name.toUpperCase()),...records]));
 }
 export function generateGeo(groups,patterns){
-  const sites=['discord','reject','ai','direct','proxy'],ips=['networks','telegram'];
+  const sites=['reject','ai','direct','proxy'],ips=['networks','telegram'];
   const records=sites.map(k=>entry(k,[
     ...groups[k].map(host=>domain(host)),
     ...(k==='reject'?patterns.map(p=>domain(p,1)):[])

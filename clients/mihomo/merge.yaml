@@ -23,9 +23,6 @@ proxy-groups:
   - name: "Азартные игры"
     type: select
     proxies: [REJECT, PASS]
-  - name: Discord
-    type: select
-    proxies: [PROXY, DIRECT, REJECT]
   - name: Torrent
     type: select
     proxies: [DIRECT, PROXY, REJECT]
@@ -137,44 +134,6 @@ rules:
   - AND,((RULE-SET,sensitive),(RULE-SET,ru-networks)),REJECT
   - RULE-SET,sensitive,PRIVATE
   - RULE-SET,sensitive,REJECT
-  - DOMAIN-SUFFIX,discord.com,Discord
-  - DOMAIN-SUFFIX,discord.gg,Discord
-  - DOMAIN-SUFFIX,discord.media,Discord
-  - DOMAIN-SUFFIX,discordapp.com,Discord
-  - DOMAIN-SUFFIX,discordapp.net,Discord
-  - DOMAIN-SUFFIX,discordapp.io,Discord
-  - DOMAIN-SUFFIX,discordapp.org,Discord
-  - DOMAIN-SUFFIX,discordcdn.com,Discord
-  - DOMAIN-SUFFIX,discord.co,Discord
-  - DOMAIN-SUFFIX,discord.gift,Discord
-  - DOMAIN-SUFFIX,discord.gifts,Discord
-  - DOMAIN-SUFFIX,discord.new,Discord
-  - DOMAIN-SUFFIX,discordstatus.com,Discord
-  - DOMAIN-SUFFIX,discord-activities.com,Discord
-  - DOMAIN-SUFFIX,discordactivities.com,Discord
-  - DOMAIN-SUFFIX,discordpartygames.com,Discord
-  - DOMAIN-SUFFIX,discord-attachments-uploads-prd.storage.googleapis.com,Discord
-  - PROCESS-NAME,Discord,Discord
-  - PROCESS-NAME,Discord.exe,Discord
-  - PROCESS-NAME,discord,Discord
-  - PROCESS-NAME,discord.exe,Discord
-  - PROCESS-NAME,DiscordPTB,Discord
-  - PROCESS-NAME,DiscordPTB.exe,Discord
-  - PROCESS-NAME,discordptb,Discord
-  - PROCESS-NAME,discordptb.exe,Discord
-  - PROCESS-NAME,DiscordCanary,Discord
-  - PROCESS-NAME,DiscordCanary.exe,Discord
-  - PROCESS-NAME,discordcanary,Discord
-  - PROCESS-NAME,discordcanary.exe,Discord
-  - PROCESS-NAME,DiscordDevelopment,Discord
-  - PROCESS-NAME,DiscordDevelopment.exe,Discord
-  - PROCESS-NAME,discorddevelopment,Discord
-  - PROCESS-NAME,discorddevelopment.exe,Discord
-  - PROCESS-NAME,Vesktop,Discord
-  - PROCESS-NAME,Vesktop.exe,Discord
-  - PROCESS-NAME,vesktop,Discord
-  - PROCESS-NAME,vesktop.exe,Discord
-  - PROCESS-NAME,com.discord,Discord
   - PROCESS-NAME,qbittorrent,Torrent
   - PROCESS-NAME,qbittorrent.exe,Torrent
   - PROCESS-NAME,qbittorrent-nox,Torrent
