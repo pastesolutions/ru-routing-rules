@@ -62,4 +62,4 @@
 
 [GitHub Actions](https://github.com/pastesolutions/ru-routing-rules/actions/workflows/check.yml) пересобирает списки ежедневно в 04:21 UTC. Удалённые списки обновляются отдельно от серверов. При изменении порядка правил или исключений обновите само расширение или профиль. В Throne это делает подписка на маршруты.
 
-Списки составлены по данным [ITDog](https://github.com/itdoginfo/allow-domains), RunetFreedom ([домены](https://github.com/runetfreedom/russia-blocked-geosite), [IP-сети](https://github.com/runetfreedom/russia-blocked-geoip)), [Public Suffix List](https://publicsuffix.org/list/) и [HaGeZi](https://github.com/hagezi/dns-blocklists) ([GPLv3](LICENSE-HaGeZi)).
+Списки составлены по данным [ITDog](https://github.com/itdoginfo/allow-domains), RunetFreedom ([домены](https://github.com/runetfreedom/russia-blocked-geosite), [IP-сети](https://github.com/runetfreedom/russia-blocked-geoip)), [Public Suffix List](https://publicsuffix.org/list/) и [HaGeZi](https://gitlab.com/hagezi/mirror) ([GPLv3](LICENSE-HaGeZi)).

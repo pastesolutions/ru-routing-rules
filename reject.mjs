@@ -29,6 +29,35 @@ function parents(names){
   for(let n of names)while(n.includes('.')){n=n.slice(n.indexOf('.')+1);out.add(n)}
   return out;
 }
+function validateFeed(text,key,feed){
+  const entries=rows(text);
+  assert(entries.length>(['ads','threats','gambling'].includes(key)?50000:10),feed);
+  const expected=text.match(/# Number of entries: (\d+)/i);
+  if(expected)assert.equal(entries.length,Number(expected[1]),feed);
+  return entries;
+}
+
+async function downloadFeed(file,win,key,feed){
+  const sources=win?['https://raw.githubusercontent.com/runetfreedom/russia-blocked-geosite/release/']:[
+    'https://hagezi-mirror.dnsbunker.org/',
+    'https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/',
+    'https://codeberg.org/hagezi/mirror2/raw/branch/main/dns-blocklists/'
+  ];
+  for(const base of sources){
+    const url=base+file;
+    try{
+      const res=await fetch(url,{signal:AbortSignal.timeout(45000)});
+      if(!res.ok)throw Error('HTTP '+res.status);
+      const text=await res.text();
+      if(!win && !/^# Number of entries: [0-9]+\s*$/im.test(text))throw Error('Unexpected HaGeZi response');
+      return validateFeed(text,key,feed);
+    }catch(error){
+      console.warn(feed,url,error.message);
+    }
+  }
+  throw Error('All sources failed for '+feed);
+}
+
 export async function buildReject(root,psl){
   const white=new Set(manual('whitelist.txt'));
   for(const n of white)assert(/^[a-z0-9_-]+(?:[.][a-z0-9_-]+)+$/.test(n)&&!psl.has(n),n);
@@ -54,17 +83,9 @@ export async function buildReject(root,psl){
       const win=feed==='win-spy';
       const repo=win?'runetfreedom/russia-blocked-geosite':'hagezi/dns-blocklists';
       const file=win?'win-spy.txt':'wildcard/'+feed+'-onlydomains.txt';
-      let text;
-      if(root)text=fs.readFileSync(path.join(root,repo.split('/')[1],file),'utf8');
-      else{
-        const res=await fetch('https://raw.githubusercontent.com/'+repo+(win?'/release/':'/main/')+file,{signal:AbortSignal.timeout(90000)});
-        assert(res.ok,feed+' '+res.status);
-        text=await res.text();
-      }
-      const entries=rows(text);
-      assert(entries.length>(['ads','threats','gambling'].includes(key)?50000:10),feed);
-      const expected=text.match(/# Number of entries: (\d+)/i);
-      if(expected)assert.equal(entries.length,Number(expected[1]),feed);
+      const entries=root
+        ? validateFeed(fs.readFileSync(path.join(root,repo.split('/')[1],file),'utf8'),key,feed)
+        : await downloadFeed(file,win,key,feed);
       entries.forEach(add);
     }
     if(key==='ads'){
